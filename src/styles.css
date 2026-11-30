@@ -139,3 +139,17 @@
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 @keyframes live-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--live) 70%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
 .live-dot { animation: live-pulse 1.6s infinite; }
+:root {
+ --navy: oklch(0.2495 0.0515 278.76);
+ --deep: oklch(0.1948 0.0488 279.66);
+ --ink: oklch(0.1669 0.0407 277.95);
+ --orange: oklch(0.6571 0.1411 53.29);
+ --orange-light: oklch(0.7795 0.1308 64.22);
+ --mist: oklch(0.8943 0.0208 283.98);
+ --hero-shade: linear-gradient(90deg, color-mix(in oklab,var(--deep) 92%,transparent),color-mix(in oklab,var(--deep) 45%,transparent)),linear-gradient(0deg,var(--deep),transparent 65%);
+}
+.club-hero { min-height: min(820px, 94svh); }
+.hero-shade { background: var(--hero-shade); }
+.hero-title { font-size: 96px; line-height: .98; }
+@media(max-width:639px){.hero-title{font-size:52px}.club-hero{min-height:740px;min-height:94svh}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

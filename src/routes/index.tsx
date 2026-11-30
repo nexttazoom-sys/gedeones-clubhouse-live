@@ -1,23 +1,23 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
-});
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { ArrowUpRight, ArrowRight, CalendarDays, MapPin, Youtube } from 'lucide-react';
+import { Hero } from '@/components/site/Hero';
+import { Reveal } from '@/components/site/Reveal';
+import { PhotoGrid } from '@/components/site/PhotoGrid';
+import { VideoPlayer, VideoItem } from '@/components/site/Video';
+import { ProductCard } from '@/components/site/ProductCard';
+import { SponsorLogo } from '@/components/site/Sponsors';
+import { DISCIPLINES, PHOTOS, VIDEOS, PRODUCTS, SPONSORS_GOLD, SPONSORS_COLLAB, CONTACT } from '@/config/site';
+import { container, eyebrow, btnPrimary, btnOutline, btnDark } from '@/components/site/ui';
+import { seo } from '@/lib/seo';
+export const Route = createFileRoute('/')({component:Home,head:()=>seo('Club Deportivo Gedeones | Fútbol, Básquet Femenino y Entrenamiento Funcional','Un club, toda la familia en movimiento. Fútbol formativo, básquet femenino y Gedeones Fit en Chile. Agenda tu clase de prueba gratis.')});
+function Home(){const featured=VIDEOS[0];return <>
+<Hero/>
+<section className="border-t-4 border-orange bg-navy"><div className={`${container} grid md:grid-cols-3`}>{DISCIPLINES.map(d=><Link key={d.slug} to={d.to} className="group flex items-center justify-between gap-4 border-b border-border py-7 md:border-r md:border-b-0 md:px-6"><div><h2 className="text-3xl group-hover:text-orange-light">{d.short}</h2><p className="mt-2 text-xs text-mist">{d.tagline}</p></div><ArrowUpRight className="size-7 shrink-0 text-orange-light"/></Link>)}</div></section>
+<section className="bg-secondary py-6 text-deep"><div className={`${container} flex flex-col items-center gap-5 md:flex-row`}><p className="shrink-0 text-[10px] font-bold uppercase tracking-widest">Principales patrocinadores</p><div className="grid w-full grid-cols-3 gap-3">{SPONSORS_GOLD.map(s=><SponsorLogo name={s} key={s}/>)}</div></div></section>
+<section className={`${container} py-20`}><Reveal><p className={eyebrow}>Así se vive Gedeones</p><div className="mb-8 mt-3 flex flex-wrap items-end justify-between gap-5"><h2 className="text-5xl sm:text-6xl">Momentos de<br/>la semana</h2><Link to="/galeria" className="flex gap-2 text-xs font-bold uppercase text-orange-light">Ver galería completa <ArrowRight className="size-4"/></Link></div></Reveal><PhotoGrid photos={PHOTOS.slice(0,5)}/></section>
+<section className="bg-navy/40 py-20"><div className={container}><Reveal><p className={eyebrow}>Encuentra tu equipo</p><h2 className="mt-3 text-5xl sm:text-6xl">Tres disciplinas,<br/>una misma camiseta.</h2></Reveal><div className="mt-10 grid gap-6 lg:grid-cols-3">{DISCIPLINES.map(d=><Reveal key={d.slug} className="group flex flex-col overflow-hidden rounded-[20px] bg-navy"><div className="relative aspect-[4/3] overflow-hidden"><img src={d.img} alt={d.short} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105"/><div className="absolute inset-0 bg-photo-fade"/>{d.isNew&&<span className="absolute top-5 left-5 rounded-full bg-orange px-4 py-1 text-xs font-bold uppercase text-deep">Nuevo</span>}<h3 className="absolute bottom-5 left-5 right-5 text-4xl">{d.name}</h3></div><div className="flex flex-1 flex-col p-6"><p className="flex-1 text-sm leading-relaxed text-mist">{d.desc}</p><p className="mt-6 flex gap-2 text-xs text-mist"><CalendarDays className="size-4 shrink-0 text-orange-light"/>{d.days}</p><p className="mt-3 flex gap-2 text-xs text-mist"><MapPin className="size-4 text-orange-light"/>{d.place}</p><Link to={d.to} className={`${btnPrimary} mt-6`}>Quiero inscribirme <ArrowRight className="size-4"/></Link></div></Reveal>)}</div></div></section>
+<section className={`${container} py-20`}><Reveal><p className={eyebrow}>Desde la cancha, a tu pantalla</p><h2 className="mt-3 mb-10 flex items-center gap-4 text-5xl sm:text-6xl">Gedeones LIVE <span className="live-dot size-3 rounded-full bg-live"/></h2></Reveal><div className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">{featured&&<VideoPlayer video={featured}/>}<div className="space-y-4">{VIDEOS.slice(1,4).map(v=><VideoItem video={v} key={v.title}/>)}</div></div><div className="mt-8 flex flex-wrap gap-3"><a href={CONTACT.youtubeUrl} target="_blank" rel="noreferrer" className={btnPrimary}><Youtube className="size-4"/>Suscríbete al canal</a><a href={CONTACT.youtubeUrl} target="_blank" rel="noreferrer" className={btnOutline}>Ver todos los partidos</a></div></section>
+<section className="bg-orange py-20 text-deep"><div className={`${container} grid items-center gap-8 md:grid-cols-[1.4fr_1fr]`}><Reveal><p className="text-xs font-bold uppercase tracking-widest">Plan Familia Gedeones</p><h2 className="mt-4 text-6xl sm:text-7xl">Tu hijo entrena.<br/>Tú también.</h2></Reveal><Reveal><p className="text-base leading-relaxed">Muévete en familia. Los apoderados de Fútbol y Básquet tienen un <strong>[X]% de descuento</strong> en Gedeones Fit. Mismo lugar, mismo horario, más tiempo juntos.</p><div className="mt-6 flex flex-wrap gap-3"><a href={CONTACT.whatsappUrl} target="_blank" rel="noreferrer" className={btnDark}>Agendar por WhatsApp</a><Link to="/planes" className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-deep px-6 py-3 text-xs font-bold uppercase">Ver planes y precios <ArrowRight className="size-4"/></Link></div></Reveal></div></section>
+<section className={`${container} py-20`}><Reveal><p className={eyebrow}>Tienda oficial</p><div className="mt-3 mb-10 flex flex-wrap items-end justify-between gap-5"><h2 className="text-5xl sm:text-6xl">Viste los colores.</h2><Link to="/tienda" className="text-xs font-bold uppercase text-orange-light">Ver tienda →</Link></div></Reveal><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{PRODUCTS.filter(p=>p.featured).map(p=><ProductCard p={p} key={p.id}/>)}</div></section>
+<section className="bg-secondary py-20 text-deep"><div className={container}><h2 className="text-center text-5xl sm:text-6xl">Patrocinadores</h2><p className="mt-8 mb-4 text-center text-xs font-bold uppercase tracking-widest">Oro</p><div className="grid gap-4 sm:grid-cols-3">{SPONSORS_GOLD.map(s=><SponsorLogo key={s} name={s} big/>)}</div><p className="mt-8 mb-4 text-center text-xs font-bold uppercase tracking-widest">Colaboradores</p><div className="grid grid-cols-2 gap-4 lg:grid-cols-6">{SPONSORS_COLLAB.map(s=><SponsorLogo key={s} name={s}/>)}</div><div className="mt-10 text-center"><Link to="/patrocinadores" hash="contacto" className={btnPrimary}>Quiero ser patrocinador <ArrowUpRight className="size-4"/></Link></div></div></section>
+</>}

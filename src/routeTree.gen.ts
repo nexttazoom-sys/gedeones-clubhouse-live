@@ -10,33 +10,215 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BasquetFemeninoRouteImport } from './routes/basquet-femenino'
+import { Route as CarritoRouteImport } from './routes/carrito'
+import { Route as FitRouteImport } from './routes/fit'
+import { Route as FutbolRouteImport } from './routes/futbol'
+import { Route as GaleriaRouteImport } from './routes/galeria'
+import { Route as InscripcionRouteImport } from './routes/inscripcion'
+import { Route as LiveRouteImport } from './routes/live'
+import { Route as PatrocinadoresRouteImport } from './routes/patrocinadores'
+import { Route as PlanesRouteImport } from './routes/planes'
+import { Route as PrivacidadRouteImport } from './routes/privacidad'
+import { Route as ProteccionInfanciaRouteImport } from './routes/proteccion-infancia'
+import { Route as TiendaRouteImport } from './routes/tienda'
+import { Route as TiendaIndexRouteImport } from './routes/tienda.index'
+import { Route as TiendaIdRouteImport } from './routes/tienda.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BasquetFemeninoRoute = BasquetFemeninoRouteImport.update({
+  id: '/basquet-femenino',
+  path: '/basquet-femenino',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CarritoRoute = CarritoRouteImport.update({
+  id: '/carrito',
+  path: '/carrito',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FitRoute = FitRouteImport.update({
+  id: '/fit',
+  path: '/fit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FutbolRoute = FutbolRouteImport.update({
+  id: '/futbol',
+  path: '/futbol',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GaleriaRoute = GaleriaRouteImport.update({
+  id: '/galeria',
+  path: '/galeria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InscripcionRoute = InscripcionRouteImport.update({
+  id: '/inscripcion',
+  path: '/inscripcion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatrocinadoresRoute = PatrocinadoresRouteImport.update({
+  id: '/patrocinadores',
+  path: '/patrocinadores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanesRoute = PlanesRouteImport.update({
+  id: '/planes',
+  path: '/planes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadRoute = PrivacidadRouteImport.update({
+  id: '/privacidad',
+  path: '/privacidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProteccionInfanciaRoute = ProteccionInfanciaRouteImport.update({
+  id: '/proteccion-infancia',
+  path: '/proteccion-infancia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TiendaRoute = TiendaRouteImport.update({
+  id: '/tienda',
+  path: '/tienda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TiendaIndexRoute = TiendaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TiendaRoute,
+} as any)
+const TiendaIdRoute = TiendaIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => TiendaRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/basquet-femenino': typeof BasquetFemeninoRoute
+  '/carrito': typeof CarritoRoute
+  '/fit': typeof FitRoute
+  '/futbol': typeof FutbolRoute
+  '/galeria': typeof GaleriaRoute
+  '/inscripcion': typeof InscripcionRoute
+  '/live': typeof LiveRoute
+  '/patrocinadores': typeof PatrocinadoresRoute
+  '/planes': typeof PlanesRoute
+  '/privacidad': typeof PrivacidadRoute
+  '/proteccion-infancia': typeof ProteccionInfanciaRoute
+  '/tienda': typeof TiendaRouteWithChildren
+  '/tienda/$id': typeof TiendaIdRoute
+  '/tienda/': typeof TiendaIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/basquet-femenino': typeof BasquetFemeninoRoute
+  '/carrito': typeof CarritoRoute
+  '/fit': typeof FitRoute
+  '/futbol': typeof FutbolRoute
+  '/galeria': typeof GaleriaRoute
+  '/inscripcion': typeof InscripcionRoute
+  '/live': typeof LiveRoute
+  '/patrocinadores': typeof PatrocinadoresRoute
+  '/planes': typeof PlanesRoute
+  '/privacidad': typeof PrivacidadRoute
+  '/proteccion-infancia': typeof ProteccionInfanciaRoute
+  '/tienda/$id': typeof TiendaIdRoute
+  '/tienda': typeof TiendaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/basquet-femenino': typeof BasquetFemeninoRoute
+  '/carrito': typeof CarritoRoute
+  '/fit': typeof FitRoute
+  '/futbol': typeof FutbolRoute
+  '/galeria': typeof GaleriaRoute
+  '/inscripcion': typeof InscripcionRoute
+  '/live': typeof LiveRoute
+  '/patrocinadores': typeof PatrocinadoresRoute
+  '/planes': typeof PlanesRoute
+  '/privacidad': typeof PrivacidadRoute
+  '/proteccion-infancia': typeof ProteccionInfanciaRoute
+  '/tienda': typeof TiendaRouteWithChildren
+  '/tienda/$id': typeof TiendaIdRoute
+  '/tienda/': typeof TiendaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/basquet-femenino'
+    | '/carrito'
+    | '/fit'
+    | '/futbol'
+    | '/galeria'
+    | '/inscripcion'
+    | '/live'
+    | '/patrocinadores'
+    | '/planes'
+    | '/privacidad'
+    | '/proteccion-infancia'
+    | '/tienda'
+    | '/tienda/$id'
+    | '/tienda/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/basquet-femenino'
+    | '/carrito'
+    | '/fit'
+    | '/futbol'
+    | '/galeria'
+    | '/inscripcion'
+    | '/live'
+    | '/patrocinadores'
+    | '/planes'
+    | '/privacidad'
+    | '/proteccion-infancia'
+    | '/tienda/$id'
+    | '/tienda'
+  id:
+    | '__root__'
+    | '/'
+    | '/basquet-femenino'
+    | '/carrito'
+    | '/fit'
+    | '/futbol'
+    | '/galeria'
+    | '/inscripcion'
+    | '/live'
+    | '/patrocinadores'
+    | '/planes'
+    | '/privacidad'
+    | '/proteccion-infancia'
+    | '/tienda'
+    | '/tienda/$id'
+    | '/tienda/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BasquetFemeninoRoute: typeof BasquetFemeninoRoute
+  CarritoRoute: typeof CarritoRoute
+  FitRoute: typeof FitRoute
+  FutbolRoute: typeof FutbolRoute
+  GaleriaRoute: typeof GaleriaRoute
+  InscripcionRoute: typeof InscripcionRoute
+  LiveRoute: typeof LiveRoute
+  PatrocinadoresRoute: typeof PatrocinadoresRoute
+  PlanesRoute: typeof PlanesRoute
+  PrivacidadRoute: typeof PrivacidadRoute
+  ProteccionInfanciaRoute: typeof ProteccionInfanciaRoute
+  TiendaRoute: typeof TiendaRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +230,134 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/basquet-femenino': {
+      id: '/basquet-femenino'
+      path: '/basquet-femenino'
+      fullPath: '/basquet-femenino'
+      preLoaderRoute: typeof BasquetFemeninoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/carrito': {
+      id: '/carrito'
+      path: '/carrito'
+      fullPath: '/carrito'
+      preLoaderRoute: typeof CarritoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fit': {
+      id: '/fit'
+      path: '/fit'
+      fullPath: '/fit'
+      preLoaderRoute: typeof FitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/futbol': {
+      id: '/futbol'
+      path: '/futbol'
+      fullPath: '/futbol'
+      preLoaderRoute: typeof FutbolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/galeria': {
+      id: '/galeria'
+      path: '/galeria'
+      fullPath: '/galeria'
+      preLoaderRoute: typeof GaleriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inscripcion': {
+      id: '/inscripcion'
+      path: '/inscripcion'
+      fullPath: '/inscripcion'
+      preLoaderRoute: typeof InscripcionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patrocinadores': {
+      id: '/patrocinadores'
+      path: '/patrocinadores'
+      fullPath: '/patrocinadores'
+      preLoaderRoute: typeof PatrocinadoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planes': {
+      id: '/planes'
+      path: '/planes'
+      fullPath: '/planes'
+      preLoaderRoute: typeof PlanesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidad': {
+      id: '/privacidad'
+      path: '/privacidad'
+      fullPath: '/privacidad'
+      preLoaderRoute: typeof PrivacidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/proteccion-infancia': {
+      id: '/proteccion-infancia'
+      path: '/proteccion-infancia'
+      fullPath: '/proteccion-infancia'
+      preLoaderRoute: typeof ProteccionInfanciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tienda': {
+      id: '/tienda'
+      path: '/tienda'
+      fullPath: '/tienda'
+      preLoaderRoute: typeof TiendaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tienda/': {
+      id: '/tienda/'
+      path: '/'
+      fullPath: '/tienda/'
+      preLoaderRoute: typeof TiendaIndexRouteImport
+      parentRoute: typeof TiendaRoute
+    }
+    '/tienda/$id': {
+      id: '/tienda/$id'
+      path: '/$id'
+      fullPath: '/tienda/$id'
+      preLoaderRoute: typeof TiendaIdRouteImport
+      parentRoute: typeof TiendaRoute
+    }
   }
 }
 
+interface TiendaRouteChildren {
+  TiendaIdRoute: typeof TiendaIdRoute
+  TiendaIndexRoute: typeof TiendaIndexRoute
+}
+
+const TiendaRouteChildren: TiendaRouteChildren = {
+  TiendaIdRoute: TiendaIdRoute,
+  TiendaIndexRoute: TiendaIndexRoute,
+}
+
+const TiendaRouteWithChildren =
+  TiendaRoute._addFileChildren(TiendaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BasquetFemeninoRoute: BasquetFemeninoRoute,
+  CarritoRoute: CarritoRoute,
+  FitRoute: FitRoute,
+  FutbolRoute: FutbolRoute,
+  GaleriaRoute: GaleriaRoute,
+  InscripcionRoute: InscripcionRoute,
+  LiveRoute: LiveRoute,
+  PatrocinadoresRoute: PatrocinadoresRoute,
+  PlanesRoute: PlanesRoute,
+  PrivacidadRoute: PrivacidadRoute,
+  ProteccionInfanciaRoute: ProteccionInfanciaRoute,
+  TiendaRoute: TiendaRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

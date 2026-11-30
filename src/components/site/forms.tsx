@@ -1,5 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { submitClubForm } from "@/lib/submissions.functions";
+import { enrollSchema, sponsorSchema, DISCIPLINAS } from "@/lib/submission-schema";
 import { CheckCircle2 } from "lucide-react";
 import { waLink } from "@/config/site";
 import { btnPrimary, btnOutline } from "./ui";
@@ -16,18 +20,7 @@ export function Field({ label, error, children, id }: { label: string; error?: s
   );
 }
 
-export const DISCIPLINAS = ["Fútbol", "Básquet Femenino", "Gedeones Fit"] as const;
-
-export const enrollSchema = z.object({
-  apoderado: z.string().trim().min(2, "Ingresa tu nombre").max(100),
-  telefono: z.string().trim().regex(/^\+?[0-9\s]{8,15}$/, "Ingresa un teléfono válido"),
-  email: z.string().trim().email("Ingresa un email válido").max(255),
-  disciplina: z.enum(DISCIPLINAS, { message: "Elige una disciplina" }),
-  hijo: z.string().trim().max(100).optional(),
-  edad: z.string().trim().max(3).optional(),
-  planFamilia: z.enum(["Sí", "No"]),
-});
-
+export { DISCIPLINAS, enrollSchema } from '@/lib/submission-schema';
 type Errors = Partial<Record<string, string>>;
 
 function collect(form: HTMLFormElement) {
@@ -50,6 +43,8 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
   const [done, setDone] = useState<z.infer<typeof enrollSchema> | null>(null);
   const [disc, setDisc] = useState<string>(defaultDisciplina ?? "");
 
+  const save = useServerFn(submitClubForm);
+  const mutation = useMutation({mutationFn: save});
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const r = enrollSchema.safeParse(collect(e.currentTarget));
@@ -60,7 +55,7 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
       return;
     }
     setErrors({});
-    setDone(r.data);
+    mutation.mutate({data:{kind:"enrollment",payload:r.data}},{onSuccess:()=>setDone(r.data)});
   };
 
   if (done)
@@ -89,23 +84,18 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
       <Field id="planFamilia" label="¿Quieres el Plan Familia?" error={errors["planFamilia"]}>
         <select id="planFamilia" name="planFamilia" className={field} defaultValue="Sí"><option>Sí</option><option>No</option></select>
       </Field>
-      <div className="flex items-end"><button type="submit" className={`${btnPrimary} w-full`}>Enviar</button></div>
+      <div className="flex items-end"><button type="submit" disabled={mutation.isPending} className={`${btnPrimary} w-full`}>{mutation.isPending?"Enviando…":"Enviar"}</button></div>
+      {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}
+      <p className="text-xs text-mist sm:col-span-2">Al enviar autorizas al club a contactarte para gestionar esta solicitud. Tus datos no se publican.</p>
     </form>
   );
 }
 
-const sponsorSchema = z.object({
-  empresa: z.string().trim().min(2, "Ingresa el nombre de la empresa").max(100),
-  contacto: z.string().trim().min(2, "Ingresa tu nombre").max(100),
-  email: z.string().trim().email("Ingresa un email válido").max(255),
-  telefono: z.string().trim().regex(/^\+?[0-9\s]{8,15}$/, "Ingresa un teléfono válido"),
-  plan: z.string().max(40),
-  mensaje: z.string().trim().max(1000).optional(),
-});
-
 export function SponsorForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [done, setDone] = useState<z.infer<typeof sponsorSchema> | null>(null);
+  const save = useServerFn(submitClubForm);
+  const mutation = useMutation({mutationFn: save});
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const r = sponsorSchema.safeParse(collect(e.currentTarget));
@@ -116,7 +106,7 @@ export function SponsorForm() {
       return;
     }
     setErrors({});
-    setDone(r.data);
+    mutation.mutate({data:{kind:"sponsor",payload:r.data}},{onSuccess:()=>setDone(r.data)});
   };
   if (done)
     return <Success title="¡Gracias por tu interés!" text={`Te escribiremos a ${done.email} con la propuesta para ${done.empresa}.`} wa={waLink(`¡Hola Gedeones! Soy ${done.contacto} de ${done.empresa} y me interesa el plan ${done.plan} de patrocinio.`)} />;
@@ -130,7 +120,9 @@ export function SponsorForm() {
         <select id="plan" name="plan" className={field}><option>Oro</option><option>Colaborador</option><option>Torneo</option><option>No lo sé aún</option></select>
       </Field>
       <div className="sm:col-span-2"><Field id="mensaje" label="Mensaje" error={errors["mensaje"]}><textarea id="mensaje" name="mensaje" rows={4} className={field} /></Field></div>
-      <div className="sm:col-span-2"><button type="submit" className={btnPrimary}>Enviar</button></div>
+      <div className="sm:col-span-2"><button type="submit" disabled={mutation.isPending} className={btnPrimary}>{mutation.isPending?"Enviando…":"Enviar"}</button></div>
+      {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}
+      <p className="text-xs text-mist sm:col-span-2">Al enviar autorizas al club a contactarte para gestionar esta solicitud. Tus datos no se publican.</p>
     </form>
   );
 }

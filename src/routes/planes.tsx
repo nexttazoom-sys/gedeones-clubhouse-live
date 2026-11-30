@@ -1,0 +1,6 @@
+import { createFileRoute,Link } from '@tanstack/react-router';
+import { container,eyebrow,btnPrimary } from '@/components/site/ui';
+import { DISCIPLINES } from '@/config/site';
+import { seo } from '@/lib/seo';
+export const Route=createFileRoute('/planes')({component:Page,head:()=>seo('Planes y precios | Familia Gedeones','Planes de fútbol, básquet femenino y entrenamiento funcional, con descuento para apoderados.')});
+function Page(){return <section className={`${container} pt-44 pb-20`}><p className={eyebrow}>Plan Familia Gedeones</p><h1 className="mt-3 text-6xl sm:text-8xl">Más deporte.<br/>Más familia.</h1><p className="mt-6 text-mist">Apoderados de Fútbol y Básquet: [X]% de descuento en Gedeones Fit.</p><div className="mt-10 grid gap-6 md:grid-cols-3">{DISCIPLINES.map(d=><div key={d.slug} className="rounded-[20px] bg-navy p-8"><h2 className="text-4xl">{d.name}</h2><p className="mt-5 text-sm text-mist">{d.days}</p><p className="mt-8 font-display text-4xl text-orange-light">$[PRECIO]<span className="text-base"> / mes</span></p><p className="mt-3 text-sm text-mist">Matrícula: $[PRECIO]</p><Link to="/inscripcion" className={`${btnPrimary} mt-8`}>Quiero inscribirme</Link></div>)}</div></section>}

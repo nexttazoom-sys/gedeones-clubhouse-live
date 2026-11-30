@@ -8,7 +8,8 @@ import { EnrollForm, DISCIPLINAS } from "./forms";
 import { btnPrimary, container, eyebrow } from "./ui";
 
 export function DisciplinePage({ slug }: { slug: Discipline["slug"] }) {
-  const d = DISCIPLINES.find((x) => x.slug === slug)!;
+  const d = DISCIPLINES.find((x) => x.slug === slug);
+  if (!d) return null;
   const photos = PHOTOS.filter((p) => d.rama.includes(p.rama));
   const formDisc = DISCIPLINAS[DISCIPLINES.indexOf(d)] ?? "Fútbol";
   return (
