@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep editable photos, channel videos, disciplines, contacts and products in `src/config/site.ts` so club content has one replacement point.
+- Public forms use shared Zod schemas and server functions, with insert-only database access; never expose submitted personal data to visitors.
+- The cart is a local draft, not an order record; only WhatsApp checkout submits an order until a payment provider is connected.
+- Shared header, footer and cart provider wrap the root Outlet; each content page owns its SEO metadata.

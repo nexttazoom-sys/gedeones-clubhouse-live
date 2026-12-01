@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { PRODUCTS, waLink } from "@/config/site";
 
@@ -11,7 +12,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    try { const raw = localStorage.getItem(KEY); if (raw) setItems(JSON.parse(raw) as CartItem[]); } catch { /* ignore */ }
+    try { const raw = localStorage.getItem(KEY); if (raw) setItems(z.array(z.object({id:z.string().max(100),size:z.string().max(20),qty:z.number().int().min(1).max(20)})).max(100).parse(JSON.parse(raw)).filter(i=>PRODUCTS.some(p=>p.id===i.id&&p.sizes.includes(i.size)))); } catch { /* ignore */ }
     setLoaded(true);
   }, []);
   useEffect(() => { if (loaded) localStorage.setItem(KEY, JSON.stringify(items)); }, [items, loaded]);

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
 import { useServerFn } from "@tanstack/react-start";
@@ -84,7 +85,7 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
       <Field id="planFamilia" label="¿Quieres el Plan Familia?" error={errors["planFamilia"]}>
         <select id="planFamilia" name="planFamilia" className={field} defaultValue="Sí"><option>Sí</option><option>No</option></select>
       </Field>
-      <div className="flex items-end"><button type="submit" disabled={mutation.isPending} className={`${btnPrimary} w-full`}>{mutation.isPending?"Enviando…":"Enviar"}</button></div>
+      <div className="flex items-end"><Button variant="unstyled" size="unstyled" type="submit" disabled={mutation.isPending} className={`${btnPrimary} w-full`}>{mutation.isPending?"Enviando…":"Enviar"}</Button></div>
       {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}
       <p className="text-xs text-mist sm:col-span-2">Al enviar autorizas al club a contactarte para gestionar esta solicitud. Tus datos no se publican.</p>
     </form>
@@ -120,7 +121,7 @@ export function SponsorForm() {
         <select id="plan" name="plan" className={field}><option>Oro</option><option>Colaborador</option><option>Torneo</option><option>No lo sé aún</option></select>
       </Field>
       <div className="sm:col-span-2"><Field id="mensaje" label="Mensaje" error={errors["mensaje"]}><textarea id="mensaje" name="mensaje" rows={4} className={field} /></Field></div>
-      <div className="sm:col-span-2"><button type="submit" disabled={mutation.isPending} className={btnPrimary}>{mutation.isPending?"Enviando…":"Enviar"}</button></div>
+      <div className="sm:col-span-2"><Button variant="unstyled" size="unstyled" type="submit" disabled={mutation.isPending} className={btnPrimary}>{mutation.isPending?"Enviando…":"Enviar"}</Button></div>
       {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}
       <p className="text-xs text-mist sm:col-span-2">Al enviar autorizas al club a contactarte para gestionar esta solicitud. Tus datos no se publican.</p>
     </form>

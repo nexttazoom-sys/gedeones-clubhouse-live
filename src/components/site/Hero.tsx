@@ -12,7 +12,7 @@ export function Hero() {
  return <section className="club-hero relative flex items-center overflow-hidden">
  {HERO_SLIDES.map((s,i)=><img key={s.img} src={s.img} alt={s.alt} fetchPriority={i===0?'high':'auto'} className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${i===index?'opacity-100':'opacity-0'}`} />)}
  <div className="hero-shade absolute inset-0" />
- <Logo className="pointer-events-none absolute right-8 top-1/2 hidden w-[36%] -translate-y-1/2 opacity-15 lg:block" />
+ <Logo className="pointer-events-none absolute right-8 top-1/2 w-[65%] sm:w-[36%] -translate-y-1/2 opacity-15 " />
  <div className={`${container} relative pt-32 pb-20`}>
  <p className="mb-6 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.16em] text-orange-light"><span className="h-px w-10 bg-orange"/>Temporada 2027 · Inscripciones abiertas</p>
  <h1 className="hero-title max-w-4xl">Un club.<br/><span className="text-orange-light">Toda la familia</span><br/>en movimiento.</h1>

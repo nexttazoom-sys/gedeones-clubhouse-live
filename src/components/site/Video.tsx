@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { CONTACT, type VIDEOS } from "@/config/site";
@@ -30,7 +31,7 @@ export function VideoPlayer({ video }: { video: V }) {
   );
   const cls = "group relative block aspect-video w-full overflow-hidden rounded-[20px] text-left";
   return video.youtubeId ? (
-    <button className={cls} onClick={() => setPlay(true)} aria-label={`Reproducir: ${video.title}`}>{inner}</button>
+    <Button variant="unstyled" size="unstyled" className={cls} onClick={() => setPlay(true)} aria-label={`Reproducir: ${video.title}`}>{inner}</Button>
   ) : (
     <a className={cls} href={CONTACT.youtubeUrl} target="_blank" rel="noreferrer" aria-label={`Ver en YouTube: ${video.title}`}>{inner}</a>
   );

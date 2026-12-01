@@ -129,7 +129,7 @@
 @layer base {
   html { scroll-behavior: smooth; }
   body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em; line-height: 0.92; }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0; line-height: 0.92; }
 }
 
 @utility bg-photo-fade { background-image: var(--gradient-photo); }
@@ -153,3 +153,6 @@
 .hero-title { font-size: 96px; line-height: .98; }
 @media(max-width:639px){.hero-title{font-size:52px}.club-hero{min-height:740px;min-height:94svh}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+:root { --product-background: oklch(.90 .006 275); --product-shadow: oklch(.3 .02 275 / 16%); }
+.product-visual { display:block; }
