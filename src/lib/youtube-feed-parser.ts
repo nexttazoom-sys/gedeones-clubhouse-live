@@ -264,3 +264,47 @@ export function isRecentVideo(iso?: string, days = 7, now = Date.now()): boolean
   const diffMs = now - timestamp;
   return diffMs >= 0 && diffMs <= days * 86400 * 1000;
 }
+
+const numberFormatter = new Intl.NumberFormat("es-CL");
+
+export function formatViews(views?: number): string | null {
+  if (typeof views !== "number" || !Number.isFinite(views) || views < 0) return null;
+  return `${numberFormatter.format(views)} ${views === 1 ? "vista" : "vistas"}`;
+}
+
+/**
+ * Selecciona como video principal (destacado) el que tiene más vistas
+ * (en empate gana el más reciente) y ordena el resto del más nuevo al más antiguo.
+ */
+export function selectFeaturedByViews(videos: LiveFeedVideo[]): {
+  featured: LiveFeedVideo | null;
+  rest: LiveFeedVideo[];
+  ordered: LiveFeedVideo[];
+} {
+  if (videos.length === 0) {
+    return { featured: null, rest: [], ordered: [] };
+  }
+
+  const byNewest = [...videos].sort((a, b) => {
+    const timeA = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+    const timeB = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+    return timeB - timeA;
+  });
+
+  let bestIndex = 0;
+  for (let i = 1; i < byNewest.length; i += 1) {
+    const current = byNewest[i];
+    const best = byNewest[bestIndex];
+    if (!current || !best) continue;
+    const currentViews = current.views ?? -1;
+    const bestViews = best.views ?? -1;
+    if (currentViews > bestViews) {
+      bestIndex = i;
+    }
+  }
+
+  const featured = byNewest[bestIndex] ?? null;
+  const rest = byNewest.filter((_, index) => index !== bestIndex);
+  const ordered = featured ? [featured, ...rest] : rest;
+  return { featured, rest, ordered };
+}

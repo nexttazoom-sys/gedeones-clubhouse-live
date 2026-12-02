@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Flame, Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +14,7 @@ import {
   LIVE_CATEGORY_LABELS,
   formatLiveDate,
   formatRelativeLiveDate,
+  formatViews,
   isRecentVideo,
   type LiveFeedVideo,
 } from "@/lib/youtube-feed-parser";
@@ -53,16 +54,19 @@ function VideoThumbImage({
   );
 }
 
-/** Tarjeta principal (hero 16:9) del último partido publicado en Gedeones LIVE. */
+/** Tarjeta principal (hero 16:9 destacado, más grande que el resto) con el video más visto del canal. */
 export function HeroVideoCard({
   video,
   onSelect,
+  size = "home",
 }: {
   video: LiveFeedVideo;
   onSelect: (video: LiveFeedVideo) => void;
+  size?: "home" | "portal";
 }) {
   const isNew = isRecentVideo(video.publishedAt, LIVE_CONFIG.newBadgeDays);
   const fullDate = formatLiveDate(video.publishedAt);
+  const viewsLabel = formatViews(video.views);
   const categoryLabel =
     video.category === "general" ? null : LIVE_CATEGORY_LABELS[video.category];
 
@@ -71,7 +75,9 @@ export function HeroVideoCard({
       type="button"
       onClick={() => onSelect(video)}
       aria-label={`Reproducir: ${video.title}`}
-      className="group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-[20px] border border-border bg-navy text-left focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+      className={`group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-[20px] border-2 border-orange/45 bg-navy text-left shadow-2xl transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${
+        size === "portal" ? "min-h-[260px] sm:min-h-[400px] lg:min-h-[520px]" : "min-h-[240px] sm:min-h-[360px]"
+      }`}
     >
       <VideoThumbImage
         video={video}
@@ -81,12 +87,13 @@ export function HeroVideoCard({
 
       <span className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 sm:top-6 sm:left-6 sm:right-6">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full bg-live px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground">
-            <span className="live-dot size-1.5 rounded-full bg-foreground" aria-hidden />
-            Último video
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-orange px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-deep">
+            <Flame className="size-3.5 fill-current" aria-hidden />
+            Destacado · Más visto
           </span>
           {isNew && (
-            <span className="rounded-full bg-orange px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-deep">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-live px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground">
+              <span className="live-dot size-1.5 rounded-full bg-foreground" aria-hidden />
               Nuevo
             </span>
           )}
@@ -105,18 +112,24 @@ export function HeroVideoCard({
 
       <span
         aria-hidden="true"
-        className="live-play-ring absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-deep/75 text-foreground ring-1 ring-foreground/25 backdrop-blur-xs transition-transform duration-500 group-hover:scale-110 sm:size-20"
+        className="live-play-ring absolute left-1/2 top-1/2 grid size-18 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-deep/75 text-foreground ring-1 ring-foreground/30 backdrop-blur-xs transition-transform duration-500 group-hover:scale-110 sm:size-24"
       >
-        <Play className="size-7 translate-x-0.5 fill-current sm:size-8" />
+        <Play className="size-8 translate-x-0.5 fill-current sm:size-10" />
       </span>
 
-      <span className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6">
+      <span className="absolute bottom-4 left-4 right-4 sm:bottom-7 sm:left-7 sm:right-7">
         <span className="block font-display text-2xl font-black uppercase leading-[0.98] text-foreground line-clamp-2 sm:text-4xl lg:text-5xl">
           {video.title}
         </span>
-        {fullDate && (
-          <span className="mt-2 block text-xs font-medium text-mist sm:text-sm">
-            {fullDate}
+        {(viewsLabel || fullDate) && (
+          <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-mist sm:text-sm">
+            {viewsLabel && (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-orange-light">
+                <Eye className="size-4" aria-hidden />
+                {viewsLabel}
+              </span>
+            )}
+            {fullDate && <span>{fullDate}</span>}
           </span>
         )}
       </span>
@@ -134,7 +147,9 @@ export function VideoGridCard({
   index: number;
   onSelect: (video: LiveFeedVideo) => void;
 }) {
+  const isNew = isRecentVideo(video.publishedAt, LIVE_CONFIG.newBadgeDays);
   const relativeDate = formatRelativeLiveDate(video.publishedAt);
+  const viewsLabel = formatViews(video.views);
   const categoryLabel = LIVE_CATEGORY_LABELS[video.category];
 
   return (
@@ -151,6 +166,11 @@ export function VideoGridCard({
           className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <span className="absolute inset-0 bg-photo-fade opacity-65" />
+        {isNew && (
+          <span className="absolute top-3 left-3 rounded-full bg-orange px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-deep">
+            Nuevo
+          </span>
+        )}
         <span
           aria-hidden="true"
           className="absolute left-1/2 top-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-deep/75 text-foreground ring-1 ring-foreground/25 backdrop-blur-xs transition-transform duration-500 group-hover:scale-110"
@@ -176,6 +196,12 @@ export function VideoGridCard({
         <span className="mt-3 block font-display text-xl font-black uppercase leading-tight text-foreground transition-colors group-hover:text-orange-light line-clamp-2 sm:text-2xl">
           {video.title}
         </span>
+        {viewsLabel && (
+          <span className="mt-auto pt-3 inline-flex items-center gap-1.5 text-xs text-mist">
+            <Eye className="size-3.5 text-orange-light" aria-hidden />
+            {viewsLabel}
+          </span>
+        )}
       </span>
     </button>
   );
@@ -189,7 +215,9 @@ export function CompactVideoCard({
   video: LiveFeedVideo;
   onSelect: (video: LiveFeedVideo) => void;
 }) {
+  const isNew = isRecentVideo(video.publishedAt, LIVE_CONFIG.newBadgeDays);
   const relativeDate = formatRelativeLiveDate(video.publishedAt);
+  const viewsLabel = formatViews(video.views);
   const categoryLabel = LIVE_CATEGORY_LABELS[video.category];
 
   return (
@@ -204,6 +232,11 @@ export function CompactVideoCard({
           video={video}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
+        {isNew && (
+          <span className="absolute top-1.5 left-1.5 rounded-full bg-orange px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-deep">
+            Nuevo
+          </span>
+        )}
         <span
           aria-hidden="true"
           className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-deep/75 text-foreground ring-1 ring-foreground/25 backdrop-blur-xs transition-transform duration-500 group-hover:scale-110"
@@ -223,8 +256,12 @@ export function CompactVideoCard({
         <span className="mt-1 block font-display text-lg font-black uppercase leading-tight text-foreground transition-colors group-hover:text-orange-light line-clamp-2 sm:text-xl">
           {video.title}
         </span>
-        {relativeDate && (
-          <span className="mt-1 block text-xs text-mist">{relativeDate}</span>
+        {(relativeDate || viewsLabel) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-mist">
+            {relativeDate && <span>{relativeDate}</span>}
+            {relativeDate && viewsLabel && <span aria-hidden>·</span>}
+            {viewsLabel && <span>{viewsLabel}</span>}
+          </span>
         )}
       </span>
     </button>

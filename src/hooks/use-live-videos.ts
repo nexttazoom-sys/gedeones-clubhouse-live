@@ -3,7 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { LIVE_CONFIG } from "@/config/live.config";
 import { FALLBACK_LIVE_VIDEOS } from "@/data/live-videos";
 import { getYouTubeFeed } from "@/lib/youtube-feed.functions";
-import { isRecentVideo, type LiveFeedVideo } from "@/lib/youtube-feed-parser";
+import {
+  isRecentVideo,
+  selectFeaturedByViews,
+  type LiveFeedVideo,
+} from "@/lib/youtube-feed-parser";
 
 const FALLBACK_BY_ID = new Map(FALLBACK_LIVE_VIDEOS.map((v) => [v.id, v]));
 
@@ -16,14 +20,6 @@ function mergeKnownMetadata(videos: LiveFeedVideo[]): LiveFeedVideo[] {
       duration: video.duration ?? known.duration,
       embeddable: video.embeddable ?? known.embeddable,
     };
-  });
-}
-
-function sortByPublishedDesc(videos: LiveFeedVideo[]): LiveFeedVideo[] {
-  return [...videos].sort((a, b) => {
-    const timeA = a.publishedAt ? Date.parse(a.publishedAt) : 0;
-    const timeB = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-    return timeB - timeA;
   });
 }
 
@@ -49,18 +45,16 @@ export function useLiveVideos() {
     const liveVideos = query.data?.videos ?? [];
     const hasLiveVideos = liveVideos.length > 0;
     const source = hasLiveVideos ? mergeKnownMetadata(liveVideos) : FALLBACK_LIVE_VIDEOS;
-    const all = sortByPublishedDesc(source);
-    const featured = all[0] ?? null;
-    const rest = all.slice(1);
+    const { featured, rest, ordered } = selectFeaturedByViews(source);
     const isFallback = !hasLiveVideos;
-    const hasNewVideo = Boolean(
-      featured && isRecentVideo(featured.publishedAt, LIVE_CONFIG.newBadgeDays),
+    const hasNewVideo = ordered.some((video) =>
+      isRecentVideo(video.publishedAt, LIVE_CONFIG.newBadgeDays),
     );
 
     return {
       featured,
       rest,
-      all,
+      all: ordered,
       isFallback,
       hasNewVideo,
       stale: query.data?.stale ?? isFallback,

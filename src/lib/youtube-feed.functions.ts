@@ -15,7 +15,7 @@ const CACHE_TTL_MS = LIVE_CONFIG.refreshMinutes * 60 * 1000;
 
 const feedInputSchema = z
   .object({
-    limit: z.number().int().min(1).max(LIVE_CONFIG.maxVideos).optional(),
+    limit: z.coerce.number().int().min(1).max(LIVE_CONFIG.maxVideos).optional(),
   })
   .optional();
 

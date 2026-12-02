@@ -4,8 +4,10 @@ import {
   deriveLiveCategory,
   extractChannelIdFromHtml,
   formatLiveDate,
+  formatViews,
   isRecentVideo,
   parseYouTubeRssXml,
+  selectFeaturedByViews,
 } from "@/lib/youtube-feed-parser";
 
 describe("youtube-feed-parser", () => {
@@ -81,5 +83,42 @@ describe("youtube-feed-parser", () => {
     const now = Date.parse("2026-12-02T12:00:00Z");
     expect(isRecentVideo("2026-11-29T16:15:32+00:00", 7, now)).toBe(true);
     expect(isRecentVideo("2026-10-04T15:00:24+00:00", 7, now)).toBe(false);
+  });
+
+  it("selecciona como video principal el que tiene más vistas y deja el resto del más nuevo al más antiguo", () => {
+    const sample = [
+      {
+        id: "NEWEST",
+        title: "Partido recién subido",
+        publishedAt: "2026-12-01T15:00:00+00:00",
+        thumbnail: "https://i.ytimg.com/vi/NEWEST/maxresdefault.jpg",
+        category: "futbol" as const,
+        views: 25,
+      },
+      {
+        id: "MOST_VIEWED",
+        title: "Partido más visto",
+        publishedAt: "2026-10-04T15:00:24+00:00",
+        thumbnail: "https://i.ytimg.com/vi/MOST_VIEWED/maxresdefault.jpg",
+        category: "futbol" as const,
+        views: 110,
+      },
+      {
+        id: "MIDDLE",
+        title: "Partido intermedio",
+        publishedAt: "2026-11-17T15:00:04+00:00",
+        thumbnail: "https://i.ytimg.com/vi/MIDDLE/maxresdefault.jpg",
+        category: "futbol" as const,
+        views: 64,
+      },
+    ];
+
+    const { featured, rest, ordered } = selectFeaturedByViews(sample);
+    expect(featured?.id).toBe("MOST_VIEWED");
+    expect(rest.map((v) => v.id)).toEqual(["NEWEST", "MIDDLE"]);
+    expect(ordered.map((v) => v.id)).toEqual(["MOST_VIEWED", "NEWEST", "MIDDLE"]);
+    expect(formatViews(110)).toBe("110 vistas");
+    expect(formatViews(1)).toBe("1 vista");
+    expect(formatViews(undefined)).toBeNull();
   });
 });

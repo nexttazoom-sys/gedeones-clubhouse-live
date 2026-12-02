@@ -143,7 +143,7 @@ function LivePage() {
           {isLoading ? (
             <HeroVideoSkeleton />
           ) : featured ? (
-            <HeroVideoCard video={featured} onSelect={openVideo} />
+            <HeroVideoCard video={featured} onSelect={openVideo} size="portal" />
           ) : (
             <div className="rounded-[20px] border border-border bg-navy px-6 py-16 text-center">
               <p className="font-display text-3xl font-black uppercase text-foreground sm:text-4xl">
