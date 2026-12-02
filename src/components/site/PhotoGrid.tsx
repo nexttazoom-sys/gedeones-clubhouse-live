@@ -17,7 +17,7 @@ export function PhotoGrid({ photos, bento = true }: { photos: Photo[]; bento?: b
           <Button variant="unstyled" size="unstyled" key={p.img + i} onClick={() => setIdx(i)} className={`group relative overflow-hidden rounded-[20px] text-left ${bento ? (spans[i % spans.length] ?? "") : ""}`} aria-label={`Ver foto: ${p.label}`}>
             <img src={p.img} alt={p.label} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
             <span className="absolute inset-0 bg-photo-fade opacity-80" />
-            <span className="absolute bottom-3 left-3 rounded-full bg-orange px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-deep">{p.label}</span>
+            <span className="absolute bottom-3 left-3 right-3 w-fit max-w-[calc(100%-24px)] rounded-full bg-orange px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-deep">{p.label}</span>
           </Button>
         ))}
       </div>
