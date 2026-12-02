@@ -83,15 +83,49 @@ export const PHOTOS: { img: string; label: string; rama: Rama }[] = [
   { img: u("1517649763962-0c623066013b"), label: "Sábado familiar", rama: "Sábado familiar" },
 ];
 
-// GEDEONES LIVE: pega aquí el ID del video de YouTube (lo que va después de "watch?v=").
-// Si youtubeId está vacío, la tarjeta abre el canal.
-export const VIDEOS: { youtubeId: string; title: string; rama: Rama; thumb: string; date: string }[] = [
-  { youtubeId: "", title: "Gedeones vs. [RIVAL] · Final torneo de invierno", rama: "Fútbol", thumb: u("1574629810360-7efbbe195018", 1280), date: "[FECHA]" },
-  { youtubeId: "", title: "Debut del Básquet Femenino · Partido amistoso", rama: "Básquet Femenino", thumb: u("1546519638-68e109498ffc", 640), date: "[FECHA]" },
-  { youtubeId: "", title: "Sub 12 · Fecha 5 liga comunal", rama: "Fútbol", thumb: u("1431324155629-1a6deb1dec8d", 640), date: "[FECHA]" },
-  { youtubeId: "", title: "Sábado familiar: circuito Gedeones Fit", rama: "Gedeones Fit", thumb: u("1534438327276-14e5300c3a48", 640), date: "[FECHA]" },
-  { youtubeId: "", title: "Clínica de arqueros · Lo mejor", rama: "Arqueros", thumb: u("1551958219-acbc608c6377", 640), date: "[FECHA]" },
-  { youtubeId: "", title: "Básquet Femenino · Fundamentos en acción", rama: "Básquet Femenino", thumb: u("1519861531473-9200262188bf", 640), date: "[FECHA]" },
+export type LiveRama = "Fútbol" | "Básquet Femenino";
+export const LIVE_FILTERS: ("Todas" | LiveRama)[] = ["Todas", "Fútbol", "Básquet Femenino"];
+
+export type LiveVideo = {
+  title: string;
+  rama: LiveRama;
+  thumb: string;
+  date: string;
+  youtubeId?: string;
+  videoUrl?: string;
+};
+
+// GEDEONES LIVE: pega aquí youtubeId y videoUrl del video de YouTube.
+// Si no tiene youtubeId, la tarjeta usa la imagen local y abre el canal.
+export const VIDEOS: LiveVideo[] = [
+  {
+    youtubeId: "7wbw3bVNtJU",
+    videoUrl: "https://www.youtube.com/watch?v=7wbw3bVNtJU",
+    title: "Gedeones vs. E.F.F.C. · Mejores jugadas Sub 10",
+    rama: "Fútbol",
+    thumb: u("1574629810360-7efbbe195018", 1280),
+    date: "[FECHA]",
+  },
+  {
+    title: "Debut del Básquet Femenino · Partido amistoso",
+    rama: "Básquet Femenino",
+    thumb: u("1546519638-68e109498ffc", 640),
+    date: "[FECHA]",
+  },
+  {
+    youtubeId: "GD-QEhqM8VM",
+    videoUrl: "https://www.youtube.com/watch?v=GD-QEhqM8VM",
+    title: "Gedeones vs. E.F.F.C. · Mejores jugadas Sub 12",
+    rama: "Fútbol",
+    thumb: u("1431324155629-1a6deb1dec8d", 640),
+    date: "[FECHA]",
+  },
+  {
+    title: "Básquet Femenino · Fundamentos en acción",
+    rama: "Básquet Femenino",
+    thumb: u("1519861531473-9200262188bf", 640),
+    date: "[FECHA]",
+  },
 ];
 
 export type Categoria = "Fútbol" | "Básquet" | "Fit" | "Accesorios";
