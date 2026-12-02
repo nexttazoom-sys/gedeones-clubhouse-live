@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { btnPrimary, container } from "./ui";
 import { useCart } from "@/lib/cart";
+import { useLiveVideos } from "@/hooks/use-live-videos";
 
 const NAV = [
   { to: "/futbol", label: "Fútbol" },
@@ -20,6 +21,7 @@ export function Header() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
   const { count } = useCart();
+  const { hasNewVideo } = useLiveVideos();
   useEffect(() => {
     const on = () => setSolid(window.scrollY > 40);
     on();
@@ -49,6 +51,11 @@ export function Header() {
               <Link key={n.to} to={n.to} className="flex items-center gap-2 whitespace-nowrap text-[12px] font-semibold uppercase tracking-wide text-mist hover:text-orange-light" activeProps={{ className: "text-orange-light" }}>
                 {"live" in n && <span className="live-dot size-2 rounded-full bg-live" aria-hidden />}
                 {n.label}
+                {"live" in n && hasNewVideo && (
+                  <span className="rounded-full bg-orange px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-deep">
+                    Nuevo
+                  </span>
+                )}
               </Link>
             ))}
             {count > 0 && (
@@ -71,6 +78,11 @@ export function Header() {
                 <span className="flex items-center gap-3">
                   {"live" in n && <span className="live-dot size-3 rounded-full bg-live" aria-hidden />}
                   {n.label}
+                  {"live" in n && hasNewVideo && (
+                    <span className="rounded-full bg-orange px-2.5 py-0.5 font-sans text-xs font-bold uppercase tracking-wider text-deep">
+                      Nuevo
+                    </span>
+                  )}
                 </span>
                 <ArrowRight className="size-6 text-orange-light" />
               </Link>

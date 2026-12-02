@@ -139,6 +139,10 @@
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 @keyframes live-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--live) 70%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
 .live-dot { animation: live-pulse 1.6s infinite; }
+@keyframes live-play-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--orange) 45%, transparent); } 50% { box-shadow: 0 0 0 14px transparent; } }
+.live-play-ring { animation: live-play-pulse 2.4s ease-out infinite; }
+@keyframes live-card-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.live-card-enter { animation: live-card-fade-up 0.45s ease both; }
 :root {
  --navy: oklch(0.2495 0.0515 278.76);
  --deep: oklch(0.1948 0.0488 279.66);

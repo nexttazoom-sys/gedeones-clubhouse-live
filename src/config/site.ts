@@ -83,48 +83,6 @@ export const PHOTOS: { img: string; label: string; rama: Rama }[] = [
   { img: u("1517649763962-0c623066013b"), label: "Sábado familiar", rama: "Sábado familiar" },
 ];
 
-export type LiveRama = "Fútbol" | "Básquet Femenino";
-export const LIVE_FILTERS: ("Todas" | LiveRama)[] = ["Todas", "Fútbol", "Básquet Femenino"];
-
-export type LiveVideo = {
-  title: string;
-  rama: LiveRama;
-  thumb: string;
-  date: string;
-  youtubeId?: string;
-};
-
-// GEDEONES LIVE: para agregar un partido nuevo, basta con añadir una entrada con `youtubeId`
-// al arreglo `VIDEOS` en src/config/site.ts. Si no tiene `youtubeId`, abre el canal.
-export const VIDEOS: LiveVideo[] = [
-  {
-    youtubeId: "7wbw3bVNtJU",
-    title: "Gedeones vs. E.F.F.C. · Mejores jugadas Sub 10",
-    rama: "Fútbol",
-    thumb: u("1574629810360-7efbbe195018", 1280),
-    date: "[FECHA]",
-  },
-  {
-    title: "Debut del Básquet Femenino · Partido amistoso",
-    rama: "Básquet Femenino",
-    thumb: u("1546519638-68e109498ffc", 640),
-    date: "[FECHA]",
-  },
-  {
-    youtubeId: "GD-QEhqM8VM",
-    title: "Gedeones vs. E.F.F.C. · Mejores jugadas Sub 12",
-    rama: "Fútbol",
-    thumb: u("1431324155629-1a6deb1dec8d", 640),
-    date: "[FECHA]",
-  },
-  {
-    title: "Básquet Femenino · Fundamentos en acción",
-    rama: "Básquet Femenino",
-    thumb: u("1519861531473-9200262188bf", 640),
-    date: "[FECHA]",
-  },
-];
-
 export type Categoria = "Fútbol" | "Básquet" | "Fit" | "Accesorios";
 export type Product = { id: string; name: string; desc: string; price: string; img: string; cat: Categoria; sizes: string[]; featured?: boolean };
 
