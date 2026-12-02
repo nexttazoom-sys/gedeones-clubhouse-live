@@ -92,15 +92,13 @@ export type LiveVideo = {
   thumb: string;
   date: string;
   youtubeId?: string;
-  videoUrl?: string;
 };
 
-// GEDEONES LIVE: pega aquí youtubeId y videoUrl del video de YouTube.
-// Si no tiene youtubeId, la tarjeta usa la imagen local y abre el canal.
+// GEDEONES LIVE: para agregar un partido nuevo, basta con añadir una entrada con `youtubeId`
+// al arreglo `VIDEOS` en src/config/site.ts. Si no tiene `youtubeId`, abre el canal.
 export const VIDEOS: LiveVideo[] = [
   {
     youtubeId: "7wbw3bVNtJU",
-    videoUrl: "https://www.youtube.com/watch?v=7wbw3bVNtJU",
     title: "Gedeones vs. E.F.F.C. · Mejores jugadas Sub 10",
     rama: "Fútbol",
     thumb: u("1574629810360-7efbbe195018", 1280),
@@ -114,7 +112,6 @@ export const VIDEOS: LiveVideo[] = [
   },
   {
     youtubeId: "GD-QEhqM8VM",
-    videoUrl: "https://www.youtube.com/watch?v=GD-QEhqM8VM",
     title: "Gedeones vs. E.F.F.C. · Mejores jugadas Sub 12",
     rama: "Fútbol",
     thumb: u("1431324155629-1a6deb1dec8d", 640),

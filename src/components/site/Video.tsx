@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Play } from "lucide-react";
+import { Play, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { CONTACT, type LiveVideo } from "@/config/site";
-
-function getVideoHref(video: LiveVideo) {
-  if (video.videoUrl) return video.videoUrl;
-  if (video.youtubeId) return `https://www.youtube.com/watch?v=${video.youtubeId}`;
-  return CONTACT.youtubeUrl;
-}
 
 function useVideoThumb(video: LiveVideo) {
   const [failedId, setFailedId] = useState<string | null>(null);
@@ -24,19 +26,70 @@ function useVideoThumb(video: LiveVideo) {
   return { src, handleError };
 }
 
-/** Tarjeta destacada de Gedeones LIVE: abre el video en YouTube o el canal del club. */
-export function VideoPlayer({ video }: { video: LiveVideo }) {
-  const { src, handleError } = useVideoThumb(video);
-  const href = getVideoHref(video);
+export type VideoPlayerDialogProps = {
+  youtubeId: string | null;
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
 
+/** Modal reutilizable para reproducir partidos de Gedeones LIVE dentro del sitio. */
+export function VideoPlayerDialog({
+  youtubeId,
+  title,
+  open,
+  onOpenChange,
+}: VideoPlayerDialogProps) {
   return (
-    <a
-      className="group relative block aspect-video w-full overflow-hidden rounded-[20px] text-left focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Ver en YouTube: ${video.title}`}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-[960px] gap-4 rounded-[20px] border-border bg-ink p-4 sm:p-6 [&>button]:hidden">
+        <div className="flex items-start justify-between gap-4">
+          <DialogTitle className="font-display text-2xl font-black uppercase leading-tight text-foreground sm:text-3xl">
+            {title}
+          </DialogTitle>
+          <DialogClose asChild>
+            <Button
+              variant="unstyled"
+              size="unstyled"
+              type="button"
+              aria-label="Cerrar reproductor"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-deep text-foreground transition-colors hover:bg-navy focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+            >
+              <X className="size-5" />
+            </Button>
+          </DialogClose>
+        </div>
+        <DialogDescription className="sr-only">
+          Reproductor incrustado de Gedeones LIVE
+        </DialogDescription>
+        <div className="aspect-video w-full overflow-hidden rounded-2xl bg-deep">
+          {open && youtubeId && (
+            <iframe
+              className="size-full border-0"
+              src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+              title={title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Tarjeta destacada de Gedeones LIVE: reproduce en modal si tiene `youtubeId`, o abre el canal si aún no tiene video. */
+export function VideoPlayer({
+  video,
+  onSelect,
+}: {
+  video: LiveVideo;
+  onSelect?: (video: LiveVideo) => void;
+}) {
+  const { src, handleError } = useVideoThumb(video);
+  const inner = (
+    <>
       <img
         src={src}
         alt={`Miniatura del video: ${video.title}`}
@@ -62,21 +115,48 @@ export function VideoPlayer({ video }: { video: LiveVideo }) {
           {video.title}
         </span>
       </span>
+    </>
+  );
+
+  const cls =
+    "group relative block aspect-video w-full overflow-hidden rounded-[20px] text-left focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring";
+
+  if (video.youtubeId) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect?.(video)}
+        className={`${cls} cursor-pointer`}
+        aria-label={`Reproducir video: ${video.title}`}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <a
+      className={cls}
+      href={CONTACT.youtubeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Ver en YouTube: ${video.title}`}
+    >
+      {inner}
     </a>
   );
 }
 
-export function VideoItem({ video }: { video: LiveVideo }) {
+export function VideoItem({
+  video,
+  onSelect,
+}: {
+  video: LiveVideo;
+  onSelect?: (video: LiveVideo) => void;
+}) {
   const { src, handleError } = useVideoThumb(video);
-  const href = getVideoHref(video);
-
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-4 rounded-[20px] bg-navy p-3 transition-colors hover:bg-navy/70 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
-    >
+  const inner = (
+    <>
       <span className="relative aspect-video overflow-hidden rounded-xl">
         <img
           src={src}
@@ -103,6 +183,28 @@ export function VideoItem({ video }: { video: LiveVideo }) {
         </span>
         <span className="mt-1 block text-xs text-mist">{video.date}</span>
       </span>
+    </>
+  );
+
+  const cls =
+    "group grid w-full grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-4 rounded-[20px] bg-navy p-3 text-left transition-colors hover:bg-navy/70 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring";
+
+  if (video.youtubeId) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect?.(video)}
+        className={`${cls} cursor-pointer`}
+        aria-label={`Reproducir video: ${video.title}`}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <a href={CONTACT.youtubeUrl} target="_blank" rel="noopener noreferrer" className={cls}>
+      {inner}
     </a>
   );
 }
