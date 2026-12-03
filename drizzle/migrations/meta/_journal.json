@@ -8,6 +8,13 @@
       "when": 1796005405888,
       "tag": "0000_club_contact_forms",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796321014237,
+      "tag": "0001_store_admin_products",
+      "breakpoints": true
     }
   ]
 }
