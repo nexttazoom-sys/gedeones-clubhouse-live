@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Public can view product images" ON storage.objects;
+CREATE POLICY "Admins can view product images" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'product-images' AND (select public.has_role((select auth.uid()), 'admin')));

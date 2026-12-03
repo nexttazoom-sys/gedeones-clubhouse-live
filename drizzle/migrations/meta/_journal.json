@@ -15,6 +15,13 @@
       "when": 1796321014237,
       "tag": "0001_store_admin_products",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796324748517,
+      "tag": "0002_drop_public_product_images_listing",
+      "breakpoints": true
     }
   ]
 }
