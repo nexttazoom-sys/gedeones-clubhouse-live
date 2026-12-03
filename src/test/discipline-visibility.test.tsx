@@ -1,7 +1,16 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, cleanup } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+beforeAll(() => {
+  class MockIntersectionObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+});
 
 vi.mock("@tanstack/react-router", async () => {
   const actual = await vi.importActual<typeof import("@tanstack/react-router")>(
@@ -17,9 +26,13 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
-vi.mock("@tanstack/react-start", () => ({
-  useServerFn: () => vi.fn(),
-}));
+vi.mock("@tanstack/react-start", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tanstack/react-start")>();
+  return {
+    ...actual,
+    useServerFn: () => vi.fn(),
+  };
+});
 
 import { DisciplinePage } from "@/components/site/DisciplinePage";
 import { Route as BasquetRoute } from "@/routes/basquet-femenino";
