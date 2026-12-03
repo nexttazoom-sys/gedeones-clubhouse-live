@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, cleanup } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const submitMock = vi.fn();
 
 beforeAll(() => {
   class MockIntersectionObserver {
@@ -30,30 +33,40 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-start")>();
   return {
     ...actual,
-    useServerFn: () => vi.fn(),
+    useServerFn: () => submitMock,
   };
 });
 
 import { DisciplinePage } from "@/components/site/DisciplinePage";
+import { routeTree } from "@/routeTree.gen";
 import { Route as BasquetRoute } from "@/routes/basquet-femenino";
 import { Route as FitRoute } from "@/routes/fit";
 import { Route as FutbolRoute } from "@/routes/futbol";
 
 function renderWithQuery(ui: ReactNode) {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
   return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 }
+
+beforeEach(() => {
+  submitMock.mockReset();
+  submitMock.mockResolvedValue({ ok: true });
+});
 
 afterEach(() => {
   cleanup();
 });
 
-describe("Visibilidad reversible de Entrenadores y Galería", () => {
-  it("/basquet-femenino oculta Entrenadores y Galería del DOM y mantiene el orden y ancla #inscripcion", () => {
+describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol/Galería", () => {
+  it("/basquet-femenino: oculta Entrenadores/Galería, mantiene orden/fondos/ancla y completa flujo de inscripción", async () => {
     const BasquetPage = BasquetRoute.options.component!;
-    const { container } = renderWithQuery(<BasquetPage />);
+    const { container, getByLabelText, getByRole, findByRole, queryByRole } =
+      renderWithQuery(<BasquetPage />);
     const html = container.innerHTML;
 
+    // 1. Ausencia total en DOM de secciones ocultas y marcadores
     expect(html).not.toContain("Entrenadores");
     expect(html).not.toContain("Galería");
     expect(html).not.toContain("[NOMBRE ENTRENADORA]");
@@ -62,19 +75,68 @@ describe("Visibilidad reversible de Entrenadores y Galería", () => {
     expect(html).not.toContain("Asistente técnico");
     expect(html).not.toContain("Ver todo →");
 
+    // 2. Orden exacto de secciones y alternancia de fondos entre Horarios e Inscripción
     const sections = Array.from(container.querySelectorAll("section"));
-    const horariosIdx = sections.findIndex((s) => s.id === "horarios");
-    const inscripcionIdx = sections.findIndex((s) => s.id === "inscripcion");
-    expect(horariosIdx).toBeGreaterThan(-1);
-    expect(inscripcionIdx).toBe(horariosIdx + 1);
-    expect(container.querySelector('a[href="#inscripcion"]')).not.toBeNull();
+    const headings = sections.map((s) => s.querySelector("h1, h2")?.textContent?.trim());
+    expect(headings).toEqual([
+      "Gedeones Básquet Femenino",
+      "Fundamentos técnicos, trabajo en equipo y proyección competitiva.",
+      "Categorías y niveles",
+      "Pronto a comenzar",
+      "Déjanos tus datos y te avisamos",
+    ]);
+
+    const horarios = sections[3];
+    const inscripcion = sections[4];
+    expect(horarios?.id).toBe("horarios");
+    expect(inscripcion?.id).toBe("inscripcion");
+    expect(horarios?.className).not.toContain("bg-navy");
+    expect(inscripcion?.className).toContain("bg-navy/40");
+
+    // 3. Ancla del hero apunta a #inscripcion
+    const heroCta = container.querySelector('a[href="#inscripcion"]');
+    expect(heroCta).not.toBeNull();
+    expect(container.querySelector("#inscripcion")).not.toBeNull();
+
+    // 4. Validación de error: edad fuera de rango (8 años) no envía al servidor
+    fireEvent.change(getByLabelText("Nombre del apoderado"), { target: { value: "Camila Soto" } });
+    fireEvent.change(getByLabelText("Teléfono"), { target: { value: "+56987654321" } });
+    fireEvent.change(getByLabelText("Email"), { target: { value: "camila@example.cl" } });
+    fireEvent.change(getByLabelText("Nombre del hijo o hija"), { target: { value: "Antonia" } });
+    fireEvent.change(getByLabelText("Edad del hijo o hija"), { target: { value: "8" } });
+    fireEvent.click(getByRole("button", { name: "Enviar" }));
+
+    expect(queryByRole("alert")).not.toBeNull();
+    expect(submitMock).not.toHaveBeenCalled();
+
+    // 5. Envío válido con edad dentro de rango (14 años)
+    fireEvent.change(getByLabelText("Edad del hijo o hija"), { target: { value: "14" } });
+    fireEvent.click(getByRole("button", { name: "Enviar" }));
+
+    const status = await findByRole("status");
+    expect(status.textContent).toContain("¡Inscripción recibida!");
+    expect(status.textContent).toContain("Camila Soto");
+    expect(status.textContent).toContain("Básquet Femenino");
+    expect(submitMock).toHaveBeenCalledTimes(1);
+    expect(submitMock.mock.calls[0]?.[0]).toEqual({
+      data: {
+        kind: "enrollment",
+        payload: expect.objectContaining({
+          apoderado: "Camila Soto",
+          disciplina: "Básquet Femenino",
+          hijo: "Antonia",
+          edad: "14",
+        }),
+      },
+    });
   });
 
-  it("/fit oculta Entrenadores y Galería del DOM y mantiene el orden y ancla #inscripcion", () => {
+  it("/fit: oculta Entrenadores/Galería, mantiene categorías/orden/ancla y completa inscripción sin datos de hijos", async () => {
     const FitPage = FitRoute.options.component!;
-    const { container } = renderWithQuery(<FitPage />);
+    const { container, getByLabelText, getByRole, findByRole } = renderWithQuery(<FitPage />);
     const html = container.innerHTML;
 
+    // 1. Ausencia total en DOM de secciones ocultas y marcadores
     expect(html).not.toContain("Entrenadores");
     expect(html).not.toContain("Galería");
     expect(html).not.toContain("[NOMBRE COACH]");
@@ -82,40 +144,100 @@ describe("Visibilidad reversible de Entrenadores y Galería", () => {
     expect(html).not.toContain("Coach HIIT");
     expect(html).not.toContain("Ver todo →");
 
+    // 2. Categorías intactas + orden de secciones y alternancia de fondos
+    expect(html).toContain("Inicial");
+    expect(html).toContain("Intermedio");
+    expect(html).toContain("HIIT");
+    expect(html).toContain("Sábado familiar");
+
     const sections = Array.from(container.querySelectorAll("section"));
-    const horariosIdx = sections.findIndex((s) => s.id === "horarios");
-    const inscripcionIdx = sections.findIndex((s) => s.id === "inscripcion");
-    expect(horariosIdx).toBeGreaterThan(-1);
-    expect(inscripcionIdx).toBe(horariosIdx + 1);
+    const headings = sections.map((s) => s.querySelector("h1, h2")?.textContent?.trim());
+    expect(headings).toEqual([
+      "Gedeones Fit",
+      "Funcional, HIIT, salud y resistencia para apoderados y público general, en paralelo al entrenamiento de los niños.",
+      "Categorías y niveles",
+      "Pronto a comenzar",
+      "Déjanos tus datos y te avisamos",
+    ]);
+
+    const horarios = sections[3];
+    const inscripcion = sections[4];
+    expect(horarios?.id).toBe("horarios");
+    expect(inscripcion?.id).toBe("inscripcion");
+    expect(horarios?.className).not.toContain("bg-navy");
+    expect(inscripcion?.className).toContain("bg-navy/40");
     expect(container.querySelector('a[href="#inscripcion"]')).not.toBeNull();
+
+    // 3. Envío válido en Gedeones Fit sin nombre ni edad de hijo
+    fireEvent.change(getByLabelText("Nombre del apoderado"), { target: { value: "Rodrigo Pérez" } });
+    fireEvent.change(getByLabelText("Teléfono"), { target: { value: "+56911223344" } });
+    fireEvent.change(getByLabelText("Email"), { target: { value: "rodrigo@example.cl" } });
+    fireEvent.click(getByRole("button", { name: "Enviar" }));
+
+    const status = await findByRole("status");
+    expect(status.textContent).toContain("¡Inscripción recibida!");
+    expect(status.textContent).toContain("Rodrigo Pérez");
+    expect(status.textContent).toContain("Gedeones Fit");
+    await waitFor(() => expect(submitMock).toHaveBeenCalledTimes(1));
+    expect(submitMock.mock.calls[0]?.[0]).toEqual({
+      data: {
+        kind: "enrollment",
+        payload: expect.objectContaining({
+          apoderado: "Rodrigo Pérez",
+          disciplina: "Gedeones Fit",
+          hijo: "",
+          edad: "",
+        }),
+      },
+    });
   });
 
-  it("/futbol mantiene Entrenadores y Galería intactas", () => {
+  it("/futbol mantiene intactos Horarios de Fútbol, Entrenadores (3) y Galería con enlace a /galeria", () => {
     const FutbolPage = FutbolRoute.options.component!;
     const { container } = renderWithQuery(<FutbolPage />);
     const html = container.innerHTML;
 
+    expect(html).toContain("Horarios de Fútbol");
     expect(html).toContain("Entrenadores");
+    expect(html).toContain("Director técnico");
+    expect(html).toContain("Entrenadora fútbol femenino");
+    expect(html).toContain("Preparador de arqueros");
     expect(html).toContain("Galería");
     expect(html).toContain("Ver todo →");
+    expect(container.querySelector('a[href="/galeria"]')).not.toBeNull();
   });
 
-  it("permite reactivar Entrenadores o Galería de forma independiente por props", () => {
-    const { container: onlyCoaches } = renderWithQuery(
+  it("reversibilidad independiente: reactivar una sección en una disciplina no afecta la otra", () => {
+    const { container: basquetCoaches } = renderWithQuery(
       <DisciplinePage slug="basquet-femenino" showCoaches showGallery={false} />,
     );
-    expect(onlyCoaches.innerHTML).toContain("Entrenadores");
-    expect(onlyCoaches.innerHTML).toContain("Head coach");
-    expect(onlyCoaches.innerHTML).not.toContain("Galería");
-    expect(onlyCoaches.innerHTML).not.toContain("Ver todo →");
+    expect(basquetCoaches.innerHTML).toContain("Entrenadores");
+    expect(basquetCoaches.innerHTML).toContain("Head coach");
+    expect(basquetCoaches.innerHTML).toContain("Asistente técnico");
+    expect(basquetCoaches.innerHTML).not.toContain("Galería");
+    expect(basquetCoaches.innerHTML).not.toContain("Ver todo →");
     cleanup();
 
-    const { container: onlyGallery } = renderWithQuery(
+    const { container: fitGallery } = renderWithQuery(
       <DisciplinePage slug="fit" showCoaches={false} showGallery />,
     );
-    expect(onlyGallery.innerHTML).not.toContain("Entrenadores");
-    expect(onlyGallery.innerHTML).not.toContain("Coach funcional");
-    expect(onlyGallery.innerHTML).toContain("Galería");
-    expect(onlyGallery.innerHTML).toContain("Ver todo →");
+    expect(fitGallery.innerHTML).not.toContain("Entrenadores");
+    expect(fitGallery.innerHTML).not.toContain("Coach funcional");
+    expect(fitGallery.innerHTML).toContain("Galería");
+    expect(fitGallery.innerHTML).toContain("Ver todo →");
+    const galleryImgs = fitGallery.querySelectorAll('img[alt="Gedeones Fit"], img[alt="Sábado familiar"]');
+    expect(galleryImgs.length).toBe(5);
+  });
+
+  it("ruteo: /basquet-femenino, /fit, /futbol y /galeria resuelven sus rutas correctamente", () => {
+    const router = createRouter({
+      routeTree,
+      context: { queryClient: new QueryClient() },
+    });
+    for (const path of ["/basquet-femenino", "/fit", "/futbol", "/galeria"]) {
+      const matches = router.matchRoutes(path);
+      expect(matches.at(-1)?.routeId).toBe(path);
+      expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+    }
   });
 });
