@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { WhatsAppFab } from "@/components/site/WhatsAppFab";
+import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -128,7 +129,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <CartProvider><Header /><main><Outlet /></main><Footer /><WhatsAppFab /></CartProvider> breaks all child routes. */}
-      <CartProvider><Header /><main><Outlet /></main><Footer /><WhatsAppFab /></CartProvider>
+      <CartProvider><Header /><main><Outlet /></main><Footer /><WhatsAppFab /><Toaster position="bottom-right" /></CartProvider>
     </QueryClientProvider>
   );
 }

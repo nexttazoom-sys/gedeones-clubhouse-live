@@ -22,6 +22,8 @@ import { Route as PlanesRouteImport } from './routes/planes'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ProteccionInfanciaRouteImport } from './routes/proteccion-infancia'
 import { Route as TiendaRouteImport } from './routes/tienda'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminTiendaRouteImport } from './routes/admin.tienda'
 import { Route as TiendaIndexRouteImport } from './routes/tienda.index'
 import { Route as TiendaIdRouteImport } from './routes/tienda.$id'
 
@@ -90,6 +92,16 @@ const TiendaRoute = TiendaRouteImport.update({
   path: '/tienda',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminTiendaRoute = AdminTiendaRouteImport.update({
+  id: '/admin/tienda',
+  path: '/admin/tienda',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TiendaIndexRoute = TiendaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -115,6 +127,8 @@ export interface FileRoutesByFullPath {
   '/privacidad': typeof PrivacidadRoute
   '/proteccion-infancia': typeof ProteccionInfanciaRoute
   '/tienda': typeof TiendaRouteWithChildren
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/tienda': typeof AdminTiendaRoute
   '/tienda/$id': typeof TiendaIdRoute
   '/tienda/': typeof TiendaIndexRoute
 }
@@ -131,6 +145,8 @@ export interface FileRoutesByTo {
   '/planes': typeof PlanesRoute
   '/privacidad': typeof PrivacidadRoute
   '/proteccion-infancia': typeof ProteccionInfanciaRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/tienda': typeof AdminTiendaRoute
   '/tienda/$id': typeof TiendaIdRoute
   '/tienda': typeof TiendaIndexRoute
 }
@@ -149,6 +165,8 @@ export interface FileRoutesById {
   '/privacidad': typeof PrivacidadRoute
   '/proteccion-infancia': typeof ProteccionInfanciaRoute
   '/tienda': typeof TiendaRouteWithChildren
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/tienda': typeof AdminTiendaRoute
   '/tienda/$id': typeof TiendaIdRoute
   '/tienda/': typeof TiendaIndexRoute
 }
@@ -168,6 +186,8 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/proteccion-infancia'
     | '/tienda'
+    | '/admin/login'
+    | '/admin/tienda'
     | '/tienda/$id'
     | '/tienda/'
   fileRoutesByTo: FileRoutesByTo
@@ -184,6 +204,8 @@ export interface FileRouteTypes {
     | '/planes'
     | '/privacidad'
     | '/proteccion-infancia'
+    | '/admin/login'
+    | '/admin/tienda'
     | '/tienda/$id'
     | '/tienda'
   id:
@@ -201,6 +223,8 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/proteccion-infancia'
     | '/tienda'
+    | '/admin/login'
+    | '/admin/tienda'
     | '/tienda/$id'
     | '/tienda/'
   fileRoutesById: FileRoutesById
@@ -219,6 +243,8 @@ export interface RootRouteChildren {
   PrivacidadRoute: typeof PrivacidadRoute
   ProteccionInfanciaRoute: typeof ProteccionInfanciaRoute
   TiendaRoute: typeof TiendaRouteWithChildren
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminTiendaRoute: typeof AdminTiendaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -314,6 +340,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TiendaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/tienda': {
+      id: '/admin/tienda'
+      path: '/admin/tienda'
+      fullPath: '/admin/tienda'
+      preLoaderRoute: typeof AdminTiendaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tienda/': {
       id: '/tienda/'
       path: '/'
@@ -358,6 +398,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadRoute: PrivacidadRoute,
   ProteccionInfanciaRoute: ProteccionInfanciaRoute,
   TiendaRoute: TiendaRouteWithChildren,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminTiendaRoute: AdminTiendaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
