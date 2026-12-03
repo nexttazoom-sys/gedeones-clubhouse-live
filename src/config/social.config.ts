@@ -1,0 +1,20 @@
+import { CONTACT } from "@/config/site";
+import type { InstagramPostKind } from "@/types/social";
+
+export const SOCIAL_CONFIG = {
+  instagramHandle: "academiagedeones",
+  instagramUrl: CONTACT.instagramUrl,
+  tiktokUrl: CONTACT.tiktokUrl,
+  youtubeUrl: CONTACT.youtubeUrl,
+  whatsappUrl: CONTACT.whatsappUrl,
+  includeTypes: ["reel", "carousel"] as InstagramPostKind[], // agregar "image" para incluir también fotos simples
+  maxItems: 9, // Home: 1 destacado + 8
+  galleryInitialCount: 9, // /galeria: publicaciones visibles bajo la destacada (mínimo 9)
+  galleryStep: 6, // /galeria: cuántas más se cargan con "Ver más"
+  galleryMaxItems: 25, // tope que entrega la API en una sola petición
+  refreshMinutes: 30,
+  newBadgeDays: 7,
+  // Proveedor del feed: "meta" (oficial, requiere backend) o "behold" (servicio externo, no requiere backend).
+  provider: "meta" as "meta" | "behold",
+  beholdFeedUrl: "", // solo si provider = "behold": URL pública del feed; vacío por defecto
+};
