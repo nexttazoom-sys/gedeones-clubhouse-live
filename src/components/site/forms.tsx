@@ -110,16 +110,13 @@ export function SponsorForm() {
     mutation.mutate({data:{kind:"sponsor",payload:r.data}},{onSuccess:()=>setDone(r.data)});
   };
   if (done)
-    return <Success title="¡Gracias por tu interés!" text={`Te escribiremos a ${done.email} con la propuesta para ${done.empresa}.`} wa={waLink(`¡Hola Gedeones! Soy ${done.contacto} de ${done.empresa} y me interesa el plan ${done.plan} de patrocinio.`)} />;
+    return <Success title="¡Gracias por tu interés!" text={`Te escribiremos a ${done.email} con la propuesta para ${done.empresa}.`} wa={waLink(`¡Hola Gedeones! Soy ${done.contacto} de ${done.empresa} y me interesa ser patrocinador del club.`)} />;
   return (
     <form onSubmit={submit} noValidate className="grid gap-5 rounded-[20px] bg-navy p-6 sm:grid-cols-2 sm:p-8">
       <Field id="empresa" label="Empresa" error={errors["empresa"]}><input id="empresa" name="empresa" className={field} /></Field>
       <Field id="s-contacto" label="Nombre de contacto" error={errors["contacto"]}><input id="s-contacto" name="contacto" className={field} /></Field>
       <Field id="s-email" label="Email" error={errors["email"]}><input id="s-email" name="email" type="email" className={field} /></Field>
       <Field id="s-tel" label="Teléfono" error={errors["telefono"]}><input id="s-tel" name="telefono" type="tel" className={field} /></Field>
-      <Field id="plan" label="Plan de interés">
-        <select id="plan" name="plan" className={field}><option>Oro</option><option>Colaborador</option><option>Torneo</option><option>No lo sé aún</option></select>
-      </Field>
       <div className="sm:col-span-2"><Field id="mensaje" label="Mensaje" error={errors["mensaje"]}><textarea id="mensaje" name="mensaje" rows={4} className={field} /></Field></div>
       <div className="sm:col-span-2"><Button variant="unstyled" size="unstyled" type="submit" disabled={mutation.isPending} className={btnPrimary}>{mutation.isPending?"Enviando…":"Enviar"}</Button></div>
       {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}

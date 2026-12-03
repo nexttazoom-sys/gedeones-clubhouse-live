@@ -122,10 +122,10 @@ export const DISCIPLINES: Discipline[] = [
       { name: "Arqueros", detail: "Entrenamiento específico de portería." },
     ],
     schedule: [
-      { group: "Sub 8 – Sub 10", day: "Lunes y miércoles", time: "[HORA] – [HORA]" },
-      { group: "Sub 12 – Sub 14", day: "Lunes y miércoles", time: "[HORA] – [HORA]" },
-      { group: "Femenino", day: "Miércoles y sábado", time: "[HORA] – [HORA]" },
-      { group: "Arqueros", day: "Sábado", time: "[HORA] – [HORA]" },
+      { group: "Sub 8 – Sub 10", day: "Lunes y miércoles", time: "17:30 h" },
+      { group: "Sub 12 · Arqueros", day: "Lunes y miércoles", time: "18:30 h" },
+      { group: "Sub 8 – Sub 10", day: "Sábado", time: "09:30 h" },
+      { group: "Sub 12 · Arqueros", day: "Sábado", time: "10:30 h" },
     ],
     coaches: [
       { name: "[NOMBRE ENTRENADOR]", role: "Director técnico", img: u("1552674605-db6ffd4facb5", 500) },
@@ -144,11 +144,7 @@ export const DISCIPLINES: Discipline[] = [
       { name: "Infantil (13 – 15)", detail: "Juego en equipo y lectura de partido." },
       { name: "Juvenil (16 – 18)", detail: "Proyección competitiva y torneos." },
     ],
-    schedule: [
-      { group: "Mini", day: "Martes y jueves", time: "[HORA] – [HORA]" },
-      { group: "Infantil", day: "Martes y jueves", time: "[HORA] – [HORA]" },
-      { group: "Juvenil", day: "Martes y jueves", time: "[HORA] – [HORA]" },
-    ],
+    schedule: [],
     coaches: [
       { name: "[NOMBRE ENTRENADORA]", role: "Head coach", img: u("1541534741688-6078c6bfb5c5", 500) },
       { name: "[NOMBRE ENTRENADOR]", role: "Asistente técnico", img: u("1583454110551-21f2fa2afe61", 500) },
@@ -166,11 +162,7 @@ export const DISCIPLINES: Discipline[] = [
       { name: "HIIT", detail: "Alta intensidad para resistencia." },
       { name: "Sábado familiar", detail: "Padres, madres e hijos entrenando juntos." },
     ],
-    schedule: [
-      { group: "Funcional", day: "Lunes y miércoles", time: "[HORA] – [HORA]" },
-      { group: "HIIT", day: "Martes y jueves", time: "[HORA] – [HORA]" },
-      { group: "Sábado familiar", day: "Sábado", time: "[HORA] – [HORA]" },
-    ],
+    schedule: [],
     coaches: [
       { name: "[NOMBRE COACH]", role: "Coach funcional", img: u("1552674605-db6ffd4facb5", 500) },
       { name: "[NOMBRE COACH]", role: "Coach HIIT", img: u("1541534741688-6078c6bfb5c5", 500) },

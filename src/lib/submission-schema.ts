@@ -11,5 +11,5 @@ export const enrollSchema=z.object({
  if(d.disciplina==='Básquet Femenino'&&(n<10||n>18))ctx.addIssue({code:'custom',path:['edad'],message:'Básquet Femenino es para niñas y jóvenes de 10 a 18 años'});
  }
 });
-export const sponsorSchema=z.object({empresa:z.string().trim().min(2,'Ingresa el nombre de la empresa').max(100),contacto:z.string().trim().min(2,'Ingresa tu nombre').max(100),email:z.string().trim().email('Ingresa un email válido').max(255),telefono:phone,plan:z.enum(['Oro','Colaborador','Torneo','No lo sé aún']),mensaje:z.string().trim().max(1000).optional()});
+export const sponsorSchema=z.object({empresa:z.string().trim().min(2,'Ingresa el nombre de la empresa').max(100),contacto:z.string().trim().min(2,'Ingresa tu nombre').max(100),email:z.string().trim().email('Ingresa un email válido').max(255),telefono:phone,mensaje:z.string().trim().max(1000).optional()});
 export const submissionSchema=z.discriminatedUnion('kind',[z.object({kind:z.literal('enrollment'),payload:enrollSchema}),z.object({kind:z.literal('sponsor'),payload:sponsorSchema})]);
