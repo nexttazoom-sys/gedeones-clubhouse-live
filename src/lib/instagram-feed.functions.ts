@@ -46,6 +46,39 @@ function getServiceSupabaseConfig() {
   return { url: url.replace(/\/$/, ""), serviceKey };
 }
 
+function buildSupabaseHeaders(apiKey: string, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { apikey: apiKey, ...extra };
+  if (!apiKey.startsWith("sb_publishable_") && !apiKey.startsWith("sb_secret_")) {
+    headers["Authorization"] = `Bearer ${apiKey}`;
+  }
+  return headers;
+}
+
+async function fetchFromSupabaseEdgeFunction(
+  limit: number,
+  includeTypes: readonly string[],
+): Promise<InstagramFeedResponse | null> {
+  const url = process.env["SUPABASE_URL"]?.replace(/\/$/, "");
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!url || !key) return null;
+  try {
+    const fnUrl = new URL(`${url}/functions/v1/instagram-feed`);
+    fnUrl.searchParams.set("limit", String(limit));
+    fnUrl.searchParams.set("includeTypes", includeTypes.join(","));
+    const res = await fetch(fnUrl.toString(), {
+      headers: buildSupabaseHeaders(key),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as InstagramFeedResponse;
+    if (data && typeof data.configured === "boolean" && Array.isArray(data.posts)) {
+      return data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function readTokenFromTable(): Promise<StoredToken | null> {
   const sb = getServiceSupabaseConfig();
   if (!sb) return null;
@@ -53,10 +86,7 @@ async function readTokenFromTable(): Promise<StoredToken | null> {
     const res = await fetch(
       `${sb.url}/rest/v1/instagram_token?select=id,access_token,refreshed_at&limit=1`,
       {
-        headers: {
-          apikey: sb.serviceKey,
-          Authorization: `Bearer ${sb.serviceKey}`,
-        },
+        headers: buildSupabaseHeaders(sb.serviceKey),
       },
     );
     if (!res.ok) return null;
@@ -85,12 +115,10 @@ async function saveTokenToTable(token: StoredToken): Promise<void> {
     if (typeof token.id === "number") {
       await fetch(`${sb.url}/rest/v1/instagram_token?id=eq.${token.id}`, {
         method: "PATCH",
-        headers: {
-          apikey: sb.serviceKey,
-          Authorization: `Bearer ${sb.serviceKey}`,
+        headers: buildSupabaseHeaders(sb.serviceKey, {
           "Content-Type": "application/json",
           Prefer: "return=minimal",
-        },
+        }),
         body: JSON.stringify({
           access_token: token.accessToken,
           refreshed_at: token.refreshedAt,
@@ -99,12 +127,10 @@ async function saveTokenToTable(token: StoredToken): Promise<void> {
     } else {
       await fetch(`${sb.url}/rest/v1/instagram_token`, {
         method: "POST",
-        headers: {
-          apikey: sb.serviceKey,
-          Authorization: `Bearer ${sb.serviceKey}`,
+        headers: buildSupabaseHeaders(sb.serviceKey, {
           "Content-Type": "application/json",
           Prefer: "return=minimal",
-        },
+        }),
         body: JSON.stringify({
           access_token: token.accessToken,
           refreshed_at: token.refreshedAt,
@@ -248,6 +274,10 @@ export const getInstagramFeed = createServerFn({ method: "GET" })
 
     const storedToken = await loadActiveToken();
     if (!storedToken) {
+      const edgeResponse = await fetchFromSupabaseEdgeFunction(limit, includeTypes);
+      if (edgeResponse && edgeResponse.configured) {
+        return edgeResponse;
+      }
       return {
         configured: false,
         profile: null,
