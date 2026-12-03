@@ -33,7 +33,6 @@ import {
   INSTAGRAM_FILTER_OPTIONS,
   buildPostAlt,
   buildPostAriaLabel,
-  formatFollowers,
   formatRelativePostDate,
   isRecentPost,
   tokenizeCaption,
@@ -62,7 +61,6 @@ function CaptionText({ caption, className }: { caption: string; className?: stri
 export function InstagramProfileChip({ profile }: { profile: InstagramProfile | null }) {
   const [avatarBroken, setAvatarBroken] = useState(false);
   const handle = profile?.username ?? SOCIAL_CONFIG.instagramHandle;
-  const followers = formatFollowers(profile?.followersCount);
 
   return (
     <a
@@ -85,10 +83,7 @@ export function InstagramProfileChip({ profile }: { profile: InstagramProfile | 
           <Instagram className="size-4" aria-hidden />
         </span>
       )}
-      <span className="leading-tight">
-        <span className="block font-bold text-foreground">@{handle}</span>
-        {followers && <span className="block text-[11px] text-mist">{followers}</span>}
-      </span>
+      <span className="font-bold text-foreground">@{handle}</span>
     </a>
   );
 }
@@ -665,7 +660,6 @@ export function InstagramViewerDialog({
 
 export function FollowBlock({ profile }: { profile: InstagramProfile | null }) {
   const [avatarBroken, setAvatarBroken] = useState(false);
-  const followers = formatFollowers(profile?.followersCount);
 
   return (
     <div className="mt-12 rounded-[20px] border border-border bg-navy p-8 sm:p-12 md:mt-16">
@@ -697,10 +691,7 @@ export function FollowBlock({ profile }: { profile: InstagramProfile | null }) {
               className={`${btnPrimary} social-cta-glow px-7 py-3.5 text-sm`}
             >
               <Instagram className="size-5" aria-hidden />
-              <span>
-                Seguir @{SOCIAL_CONFIG.instagramHandle} en Instagram
-                {followers ? ` · Únete a ${followers}` : ""}
-              </span>
+              <span>Seguir @{SOCIAL_CONFIG.instagramHandle} en Instagram</span>
             </a>
           </div>
 
