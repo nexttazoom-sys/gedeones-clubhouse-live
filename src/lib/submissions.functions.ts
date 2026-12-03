@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { submissionSchema } from "./submission-schema";
+import { sendSubmissionNotificationEmail } from "./submission-email";
 import type { Database } from "@/integrations/supabase/types";
 
 export const submitClubForm = createServerFn({ method: "POST" })
@@ -44,5 +45,7 @@ export const submitClubForm = createServerFn({ method: "POST" })
     if (error) {
       throw new Error("No se pudo guardar tu solicitud. Intenta nuevamente.");
     }
-    return { success: true };
+
+    const emailResult = await sendSubmissionNotificationEmail(data);
+    return { success: true, emailSent: emailResult.sent };
   });

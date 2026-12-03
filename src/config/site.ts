@@ -54,7 +54,7 @@ export const CONTACT = {
   tiktokUrl: "https://www.tiktok.com/@academiagedeones",
   youtubeUrl: "https://www.youtube.com/@academiagedeones",
   address: "[DIRECCIÓN], [COMUNA], Chile",
-  email: "[EMAIL]",
+  email: "academiagedeonescl@gmail.com",
 };
 
 export const waLink = (text: string) =>
