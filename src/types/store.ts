@@ -4,6 +4,8 @@ export type ProductStatus = "disponible" | "agotado";
 export interface ProductImage {
   path: string;
   alt: string;
+  /** URL firmada efímera para renderizado (no se guarda en base de datos). */
+  url?: string | undefined;
 }
 
 export interface StoreProduct {

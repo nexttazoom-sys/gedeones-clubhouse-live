@@ -32,7 +32,7 @@ import {
 import {
   createAdminProduct,
   deleteProductImages,
-  getProductImagePublicUrl,
+  resolveProductImageSrc,
   updateAdminProduct,
   uploadProductImage,
 } from "@/lib/store-api";
@@ -148,10 +148,11 @@ export function ProductFormDialog({
       const files = Array.from(fileList);
       const uploaded: ProductImage[] = [];
       for (const file of files) {
-        const path = await uploadProductImage(file);
+        const { path, url } = await uploadProductImage(file);
         uploaded.push({
           path,
           alt: form.getValues("name") || "Foto del producto",
+          url,
         });
       }
       setImages((prev) => [...prev, ...uploaded]);
@@ -557,7 +558,7 @@ export function ProductFormDialog({
                   >
                     <div className="relative aspect-square w-18 overflow-hidden rounded-xl bg-deep">
                       <img
-                        src={getProductImagePublicUrl(img.path)}
+                        src={resolveProductImageSrc(img)}
                         alt={img.alt || `Imagen ${idx + 1}`}
                         className="size-full object-cover"
                       />

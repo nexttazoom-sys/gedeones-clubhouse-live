@@ -5,7 +5,7 @@ import { ProductVisual } from "@/components/site/ProductVisual";
 import { useCart, buildOrderMessage, findCartProduct } from "@/lib/cart";
 import { usePublishedProducts } from "@/hooks/use-store-products";
 import { formatClp } from "@/lib/store";
-import { getProductImagePublicUrl } from "@/lib/store-api";
+import { resolveProductImageSrc } from "@/lib/store-api";
 import { container, btnPrimary, btnOutline } from "@/components/site/ui";
 import { seo } from "@/lib/seo";
 
@@ -64,7 +64,7 @@ function Page() {
                   <div className="aspect-square w-full overflow-hidden rounded-xl bg-navy">
                     {mainImage ? (
                       <img
-                        src={getProductImagePublicUrl(mainImage.path)}
+                        src={resolveProductImageSrc(mainImage)}
                         alt={mainImage.alt || p.name}
                         loading="lazy"
                         className="size-full object-cover"

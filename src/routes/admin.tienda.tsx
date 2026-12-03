@@ -34,8 +34,8 @@ import {
 } from "@/lib/store";
 import {
   deleteAdminProduct,
-  getProductImagePublicUrl,
   quickUpdateAdminProduct,
+  resolveProductImageSrc,
 } from "@/lib/store-api";
 import type { ProductCategorySlug, ProductStatus, StoreProduct } from "@/types/store";
 
@@ -288,7 +288,7 @@ function AdminTiendaPanel() {
                             <div className="size-14 shrink-0 overflow-hidden rounded-xl bg-deep">
                               {thumb ? (
                                 <img
-                                  src={getProductImagePublicUrl(thumb.path)}
+                                  src={resolveProductImageSrc(thumb)}
                                   alt={thumb.alt || p.name}
                                   loading="lazy"
                                   className="size-full object-cover"
@@ -428,7 +428,7 @@ function AdminTiendaPanel() {
                       <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-deep">
                         {thumb ? (
                           <img
-                            src={getProductImagePublicUrl(thumb.path)}
+                            src={resolveProductImageSrc(thumb)}
                             alt={thumb.alt || p.name}
                             loading="lazy"
                             className="size-full object-cover"

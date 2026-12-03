@@ -113,22 +113,26 @@ for delete
 to authenticated
 using (public.has_role(auth.uid(), 'admin'));
 
--- 4. Bucket de imágenes de productos (público solo lectura; escritura solo admin)
+-- 4. Bucket PRIVADO de imágenes de productos (el servidor entrega URLs firmadas temporales;
+--    listado y escritura solo para administradores, compatible con espacios de Lovable Cloud)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'product-images',
   'product-images',
-  true,
+  false,
   5242880,
   array['image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do nothing;
 
-create policy "Public can view product images"
+create policy "Admins can view product images"
 on storage.objects
 for select
-to public
-using (bucket_id = 'product-images');
+to authenticated
+using (
+  bucket_id = 'product-images'
+  and public.has_role(auth.uid(), 'admin')
+);
 
 create policy "Admins can upload product images"
 on storage.objects

@@ -6,7 +6,7 @@ import {
   buildConsultWhatsAppUrl,
   formatClp,
 } from "@/lib/store";
-import { getProductImagePublicUrl } from "@/lib/store-api";
+import { resolveProductImageSrc } from "@/lib/store-api";
 import type { StoreProduct } from "@/types/store";
 import { btnPrimary } from "./ui";
 
@@ -24,7 +24,7 @@ export function ProductCard({ p }: { p: StoreProduct }) {
       >
         {mainImage ? (
           <img
-            src={getProductImagePublicUrl(mainImage.path)}
+            src={resolveProductImageSrc(mainImage)}
             alt={mainImage.alt || p.name}
             loading="lazy"
             className="size-full object-cover transition-transform duration-500 group-hover:scale-105"

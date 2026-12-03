@@ -11,7 +11,7 @@ import {
   buildConsultWhatsAppUrl,
   formatClp,
 } from "@/lib/store";
-import { getProductImagePublicUrl } from "@/lib/store-api";
+import { resolveProductImageSrc } from "@/lib/store-api";
 import { container, eyebrow, btnPrimary, btnOutline } from "@/components/site/ui";
 import { seo } from "@/lib/seo";
 
@@ -87,7 +87,7 @@ function Page() {
           <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-border bg-navy">
             {activeImage ? (
               <img
-                src={getProductImagePublicUrl(activeImage.path)}
+                src={resolveProductImageSrc(activeImage)}
                 alt={activeImage.alt || p.name}
                 className="size-full object-cover"
               />
@@ -115,7 +115,7 @@ function Page() {
                   }`}
                 >
                   <img
-                    src={getProductImagePublicUrl(img.path)}
+                    src={resolveProductImageSrc(img)}
                     alt={img.alt || `${p.name} vista ${idx + 1}`}
                     loading="lazy"
                     className="size-full object-cover"

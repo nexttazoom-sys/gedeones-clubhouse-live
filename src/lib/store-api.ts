@@ -4,7 +4,8 @@ import {
   normalizeProductRow,
   processProductImageToWebp,
 } from "@/lib/store";
-import type { ProductStatus, StoreProduct, StoreProductInput } from "@/types/store";
+import { signProductImagePaths } from "@/lib/store-images.functions";
+import type { ProductImage, ProductStatus, StoreProduct, StoreProductInput } from "@/types/store";
 
 export const PRODUCT_IMAGES_BUCKET = "product-images";
 
@@ -70,6 +71,33 @@ export function getProductImagePublicUrl(path: string): string {
   return data.publicUrl;
 }
 
+export function resolveProductImageSrc(img: ProductImage): string {
+  if (img.url) return img.url;
+  return getProductImagePublicUrl(img.path);
+}
+
+function stripEphemeralImageUrls(images: ProductImage[]): Array<{ path: string; alt: string }> {
+  return images.map(({ path, alt }) => ({ path, alt }));
+}
+
+async function attachSignedUrls(products: StoreProduct[]): Promise<StoreProduct[]> {
+  const paths = products.flatMap((p) => p.images.map((img) => img.path));
+  if (paths.length === 0) return products;
+  try {
+    const signedMap = await signProductImagePaths({ data: { paths } });
+    if (Object.keys(signedMap).length === 0) return products;
+    return products.map((product) => ({
+      ...product,
+      images: product.images.map((img) => ({
+        ...img,
+        url: signedMap[img.path] ?? img.url,
+      })),
+    }));
+  } catch {
+    return products;
+  }
+}
+
 export async function fetchPublishedProducts(): Promise<{
   products: StoreProduct[];
   isSeedFallback: boolean;
@@ -88,7 +116,10 @@ export async function fetchPublishedProducts(): Promise<{
     throw new Error("No se pudieron cargar los productos de la tienda.");
   }
 
-  const products = (data ?? []).map((row) => normalizeProductRow(row as Record<string, unknown>));
+  const rawProducts = (data ?? []).map((row) =>
+    normalizeProductRow(row as Record<string, unknown>),
+  );
+  const products = await attachSignedUrls(rawProducts);
   return { products, isSeedFallback: false };
 }
 
@@ -108,7 +139,10 @@ export async function fetchPublishedProductBySlug(slug: string): Promise<StorePr
   }
 
   if (!data) return null;
-  return normalizeProductRow(data as Record<string, unknown>);
+  const [resolved] = await attachSignedUrls([
+    normalizeProductRow(data as Record<string, unknown>),
+  ]);
+  return resolved ?? null;
 }
 
 export async function checkIsAdminUser(userId: string): Promise<boolean> {
@@ -144,27 +178,35 @@ export async function fetchAllAdminProducts(): Promise<StoreProduct[]> {
     throw new Error(error.message ?? "No se pudieron cargar los productos.");
   }
 
-  return (data ?? []).map((row) => normalizeProductRow(row as Record<string, unknown>));
+  const rawProducts = (data ?? []).map((row) =>
+    normalizeProductRow(row as Record<string, unknown>),
+  );
+  return attachSignedUrls(rawProducts);
 }
 
 export async function createAdminProduct(input: StoreProductInput): Promise<StoreProduct> {
-  const { data, error } = await db().from("products").insert(input).select("*").single();
+  const cleanPayload = { ...input, images: stripEphemeralImageUrls(input.images) };
+  const { data, error } = await db().from("products").insert(cleanPayload).select("*").single();
   if (error) {
     if (error.code === "23505") {
       throw new Error("Ya existe un producto con ese enlace corto (slug). Elige otro.");
     }
     throw new Error(error.message ?? "No se pudo crear el producto.");
   }
-  return normalizeProductRow(data as Record<string, unknown>);
+  const [resolved] = await attachSignedUrls([
+    normalizeProductRow(data as Record<string, unknown>),
+  ]);
+  return resolved!;
 }
 
 export async function updateAdminProduct(
   id: string,
   input: StoreProductInput,
 ): Promise<StoreProduct> {
+  const cleanPayload = { ...input, images: stripEphemeralImageUrls(input.images) };
   const { data, error } = await db()
     .from("products")
-    .update(input)
+    .update(cleanPayload)
     .eq("id", id)
     .select("*")
     .single();
@@ -174,7 +216,10 @@ export async function updateAdminProduct(
     }
     throw new Error(error.message ?? "No se pudo guardar el producto.");
   }
-  return normalizeProductRow(data as Record<string, unknown>);
+  const [resolved] = await attachSignedUrls([
+    normalizeProductRow(data as Record<string, unknown>),
+  ]);
+  return resolved!;
 }
 
 export async function quickUpdateAdminProduct(
@@ -193,7 +238,7 @@ export async function quickUpdateAdminProduct(
   return normalizeProductRow(data as Record<string, unknown>);
 }
 
-export async function uploadProductImage(file: File): Promise<string> {
+export async function uploadProductImage(file: File): Promise<{ path: string; url?: string }> {
   const { blob, path } = await processProductImageToWebp(file);
   const { error } = await supabase.storage.from(PRODUCT_IMAGES_BUCKET).upload(path, blob, {
     contentType: "image/webp",
@@ -203,7 +248,13 @@ export async function uploadProductImage(file: File): Promise<string> {
   if (error) {
     throw new Error(error.message || "No se pudo subir la imagen al almacenamiento.");
   }
-  return path;
+  const { data: signed } = await supabase.storage
+    .from(PRODUCT_IMAGES_BUCKET)
+    .createSignedUrl(path, 3600);
+  if (signed?.signedUrl) {
+    return { path, url: signed.signedUrl };
+  }
+  return { path };
 }
 
 export async function deleteProductImages(paths: string[]): Promise<void> {
