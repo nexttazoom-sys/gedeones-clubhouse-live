@@ -218,9 +218,9 @@ export function normalizeBeholdFeed(
     if (!item.id || !item.permalink || !item.timestamp) continue;
     const caption = (item.caption ?? item.prunedCaption ?? "").trim();
     const cover =
-      item.thumbnailUrl ??
       item.sizes?.large?.mediaUrl ??
       item.sizes?.medium?.mediaUrl ??
+      item.thumbnailUrl ??
       item.mediaUrl;
 
     if (item.isReel || item.mediaType === "VIDEO") {
@@ -242,16 +242,21 @@ export function normalizeBeholdFeed(
       if (!allowed.has("carousel")) continue;
       const slides: InstagramSlide[] = (item.children ?? [])
         .map((child): InstagramSlide | null => {
-          const url = child.sizes?.large?.mediaUrl ?? child.mediaUrl;
+          const isVideo = child.mediaType === "VIDEO";
+          const url = isVideo
+            ? child.mediaUrl
+            : (child.sizes?.large?.mediaUrl ?? child.sizes?.medium?.mediaUrl ?? child.mediaUrl);
           if (!url) return null;
+          const slideThumb =
+            child.sizes?.large?.mediaUrl ?? child.sizes?.medium?.mediaUrl ?? child.thumbnailUrl;
           return {
-            type: child.mediaType === "VIDEO" ? "video" : "image",
+            type: isVideo ? "video" : "image",
             url,
-            thumbnail: child.thumbnailUrl,
+            thumbnail: slideThumb,
           };
         })
         .filter((s): s is InstagramSlide => s !== null);
-      const thumb = slides[0]?.thumbnail ?? slides[0]?.url ?? cover;
+      const thumb = cover ?? slides[0]?.thumbnail ?? slides[0]?.url;
       if (!thumb) continue;
       posts.push({
         id: item.id,

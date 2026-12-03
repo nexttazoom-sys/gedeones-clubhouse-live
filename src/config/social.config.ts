@@ -15,6 +15,6 @@ export const SOCIAL_CONFIG = {
   refreshMinutes: 30,
   newBadgeDays: 7,
   // Proveedor del feed: "meta" (oficial, requiere backend) o "behold" (servicio externo, no requiere backend).
-  provider: "meta" as "meta" | "behold",
-  beholdFeedUrl: "", // solo si provider = "behold": URL pública del feed; vacío por defecto
+  provider: "behold" as "meta" | "behold",
+  beholdFeedUrl: "https://feeds.behold.so/AzkOjxwgUaYjthhOYMy8", // URL pública del feed JSON de Behold para @academiagedeones
 };
