@@ -240,4 +240,41 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
       expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
     }
   });
+
+  it("formularios: acepta teléfonos chilenos con guiones/paréntesis, rechaza cadenas sin dígitos y resetea disciplina al navegar", async () => {
+    const { rerender, getByLabelText, getByRole, findByRole } = renderWithQuery(
+      <DisciplinePage slug="futbol" />,
+    );
+    expect((getByLabelText("Disciplina") as HTMLSelectElement).value).toBe("Fútbol");
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <DisciplinePage slug="fit" showCoaches={false} showGallery={false} />
+      </QueryClientProvider>,
+    );
+    expect((getByLabelText("Disciplina") as HTMLSelectElement).value).toBe("Gedeones Fit");
+
+    fireEvent.change(getByLabelText("Nombre del apoderado"), { target: { value: "Paula Rojas" } });
+    fireEvent.change(getByLabelText("Teléfono"), { target: { value: "--------" } });
+    fireEvent.change(getByLabelText("Email"), { target: { value: "paula@example.cl" } });
+    fireEvent.click(getByRole("button", { name: "Enviar" }));
+    expect(submitMock).not.toHaveBeenCalled();
+
+    fireEvent.change(getByLabelText("Teléfono"), { target: { value: "+56 9 1234-5678" } });
+    fireEvent.click(getByRole("button", { name: "Enviar" }));
+
+    const status = await findByRole("status");
+    expect(status.textContent).toContain("¡Inscripción recibida!");
+    expect(submitMock).toHaveBeenCalledTimes(1);
+    expect(submitMock.mock.calls[0]?.[0]).toEqual({
+      data: {
+        kind: "enrollment",
+        payload: expect.objectContaining({
+          apoderado: "Paula Rojas",
+          telefono: "+56 9 1234-5678",
+          disciplina: "Gedeones Fit",
+        }),
+      },
+    });
+  });
 });

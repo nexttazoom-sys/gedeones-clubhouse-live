@@ -72,7 +72,7 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
   return (
     <form onSubmit={submit} noValidate className="grid gap-5 rounded-[20px] bg-navy p-6 sm:grid-cols-2 sm:p-8">
       <Field id="apoderado" label="Nombre del apoderado" error={errors["apoderado"]}><input id="apoderado" name="apoderado" className={field} autoComplete="name" /></Field>
-      <Field id="telefono" label="Teléfono" error={errors["telefono"]}><input id="telefono" name="telefono" type="tel" placeholder="+56 9 [NUMERO]" className={field} autoComplete="tel" /></Field>
+      <Field id="telefono" label="Teléfono" error={errors["telefono"]}><input id="telefono" name="telefono" type="tel" placeholder="+56 9 1234 5678" className={field} autoComplete="tel" /></Field>
       <Field id="email" label="Email" error={errors["email"]}><input id="email" name="email" type="email" className={field} autoComplete="email" /></Field>
       <Field id="disciplina" label="Disciplina" error={errors["disciplina"]}>
         <select id="disciplina" name="disciplina" className={field} value={disc} onChange={(e) => setDisc(e.target.value)}>
@@ -116,7 +116,7 @@ export function SponsorForm() {
       <Field id="empresa" label="Empresa" error={errors["empresa"]}><input id="empresa" name="empresa" className={field} /></Field>
       <Field id="s-contacto" label="Nombre de contacto" error={errors["contacto"]}><input id="s-contacto" name="contacto" className={field} /></Field>
       <Field id="s-email" label="Email" error={errors["email"]}><input id="s-email" name="email" type="email" className={field} /></Field>
-      <Field id="s-tel" label="Teléfono" error={errors["telefono"]}><input id="s-tel" name="telefono" type="tel" className={field} /></Field>
+      <Field id="s-tel" label="Teléfono" error={errors["telefono"]}><input id="s-tel" name="telefono" type="tel" placeholder="+56 9 1234 5678" autoComplete="tel" className={field} /></Field>
       <div className="sm:col-span-2"><Field id="mensaje" label="Mensaje" error={errors["mensaje"]}><textarea id="mensaje" name="mensaje" rows={4} className={field} /></Field></div>
       <div className="sm:col-span-2"><Button variant="unstyled" size="unstyled" type="submit" disabled={mutation.isPending} className={btnPrimary}>{mutation.isPending?"Enviando…":"Enviar"}</Button></div>
       {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}

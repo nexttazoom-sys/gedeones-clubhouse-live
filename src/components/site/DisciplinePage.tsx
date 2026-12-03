@@ -197,7 +197,7 @@ export function DisciplinePage({
             </p>
           )}
           <div className="mt-8">
-            <EnrollForm defaultDisciplina={formDisc} />
+            <EnrollForm key={slug} defaultDisciplina={formDisc} />
           </div>
         </div>
       </section>
