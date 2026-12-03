@@ -13,12 +13,22 @@ import { PhotoGrid } from "./PhotoGrid";
 import { EnrollForm, DISCIPLINAS } from "./forms";
 import { btnPrimary, container, eyebrow } from "./ui";
 
-export function DisciplinePage({ slug }: { slug: Discipline["slug"] }) {
+type DisciplinePageProps = {
+  slug: Discipline["slug"];
+  showCoaches?: boolean;
+  showGallery?: boolean;
+};
+
+export function DisciplinePage({
+  slug,
+  showCoaches = true,
+  showGallery = true,
+}: DisciplinePageProps) {
   const d = DISCIPLINES.find((x) => x.slug === slug);
   if (!d) return null;
 
   const isComingSoon = slug === "basquet-femenino" || slug === "fit";
-  const photos = PHOTOS.filter((p) => d.rama.includes(p.rama));
+  const photos = showGallery ? PHOTOS.filter((p) => d.rama.includes(p.rama)) : [];
   const formDisc = DISCIPLINAS[DISCIPLINES.indexOf(d)] ?? "Fútbol";
 
   const heroKicker = isComingSoon ? "Próximamente · Lanzamiento 2027" : "Temporada 2027";
@@ -141,37 +151,41 @@ export function DisciplinePage({ slug }: { slug: Discipline["slug"] }) {
         </section>
       )}
 
-      <section className={`${container} pb-20`}>
-        <h2 className="text-5xl sm:text-6xl">Entrenadores</h2>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {d.coaches.map((c, i) => (
-            <Reveal key={i} delay={i * 80} className="group overflow-hidden rounded-[20px] bg-navy">
-              <div className="aspect-[4/3] overflow-hidden">
-                <img
-                  src={c.img}
-                  alt={c.name}
-                  loading="lazy"
-                  className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              </div>
-              <div className="p-5">
-                <h3 className="text-2xl">{c.name}</h3>
-                <p className="text-sm text-orange-light">{c.role}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      {showCoaches && (
+        <section className={`${container} pb-20`}>
+          <h2 className="text-5xl sm:text-6xl">Entrenadores</h2>
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {d.coaches.map((c, i) => (
+              <Reveal key={i} delay={i * 80} className="group overflow-hidden rounded-[20px] bg-navy">
+                <div className="aspect-[4/3] overflow-hidden">
+                  <img
+                    src={c.img}
+                    alt={c.name}
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-5">
+                  <h3 className="text-2xl">{c.name}</h3>
+                  <p className="text-sm text-orange-light">{c.role}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section className={`${container} pb-20`}>
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <h2 className="text-5xl sm:text-6xl">Galería</h2>
-          <Link to="/galeria" className="text-sm font-bold uppercase text-orange-light hover:underline">
-            Ver todo →
-          </Link>
-        </div>
-        <PhotoGrid photos={photos} bento={false} />
-      </section>
+      {showGallery && (
+        <section className={`${container} pb-20`}>
+          <div className="mb-8 flex items-end justify-between gap-4">
+            <h2 className="text-5xl sm:text-6xl">Galería</h2>
+            <Link to="/galeria" className="text-sm font-bold uppercase text-orange-light hover:underline">
+              Ver todo →
+            </Link>
+          </div>
+          <PhotoGrid photos={photos} bento={false} />
+        </section>
+      )}
 
       <section id="inscripcion" className="scroll-mt-32 bg-navy/40 py-20">
         <div className={`${container} max-w-4xl`}>
