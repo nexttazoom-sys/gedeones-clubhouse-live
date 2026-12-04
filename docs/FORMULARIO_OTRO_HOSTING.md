@@ -8,11 +8,13 @@ Los formularios de inscripción (`/inscripcion`, `/futbol`, `/basquet-femenino`,
 
 Sirve incluso si subes la web a un hosting estático o si quieres que los correos salgan desde tu servidor cPanel / Hostinger / DonWeb hacia `academiagedeonescl@gmail.com`.
 
-1. Sube el archivo [`docs/hosting-externo/enviar-formulario.php`](./hosting-externo/enviar-formulario.php) a tu otro hosting (por ejemplo en `https://tudominio.cl/api/enviar-formulario.php`).
-2. Dentro de `enviar-formulario.php`, edita:
+1. Sube el archivo [`docs/hosting-externo/enviar-formulario.php`](./hosting-externo/enviar-formulario.php) a tu otro hosting (por ejemplo en `https://tudominio.cl/api/enviar-formulario.php`). No requiere Composer ni librerías externas.
+2. Verifica que esté activo abriendo `https://tudominio.cl/api/enviar-formulario.php?ping=1` en tu navegador (debe devolver `{"ok":true,"service":"gedeones-forms-php",...}`).
+3. Dentro de `enviar-formulario.php`, edita:
    - `$FROM_EMAIL`: un correo real de ese hosting (ej. `notificaciones@tudominio.cl`) para que Gmail no lo envíe a spam.
    - `$ALLOWED_ORIGINS`: el dominio donde corre la web del club (ej. `https://gedeones-clubhouse-live.lovable.app` y tu dominio final).
-3. Conecta la URL en el proyecto (elige **una** de las dos formas):
+   - *(Opcional, recomendado si tu hosting bloquea `mail()` o cae en spam)*: completa `$SMTP_HOST`, `$SMTP_PORT`, `$SMTP_ENCRYPTION`, `$SMTP_USER` y `$SMTP_PASS` con los datos SMTP de tu cPanel o de Gmail (usando una Contraseña de aplicación).
+4. Conecta la URL en el proyecto (elige **una** de las dos formas):
    - **En el código:** abre `src/config/site.ts` y pon la URL en `FORM_CONFIG.externalEndpointUrl`:
      ```ts
      export const FORM_CONFIG = {

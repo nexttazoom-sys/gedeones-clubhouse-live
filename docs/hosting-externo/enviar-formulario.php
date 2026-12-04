@@ -1,35 +1,56 @@
 <?php
 /**
- * Receptor de formularios del Club Deportivo Gedeones para hosting externo (PHP / cPanel / Hostinger / DonWeb).
+ * Receptor PHP sin dependencias (sin Composer) para los formularios del Club Deportivo Gedeones.
+ * Funciona en cualquier hosting PHP 8+ (cPanel, Hostinger, DonWeb, SiteGround, VPS).
  *
- * INSTRUCCIONES:
- * 1. Sube este archivo a tu otro hosting, por ejemplo:
+ * INSTRUCCIONES RÁPIDAS:
+ * 1. Sube este archivo a tu hosting, por ejemplo:
  *    https://tudominio.cl/api/enviar-formulario.php
- * 2. Ajusta $FROM_EMAIL con una cuenta real de ese hosting (ej. notificaciones@tudominio.cl)
- *    para que Gmail no lo marque como spam.
- * 3. Ajusta $ALLOWED_ORIGINS con el dominio desde donde corre la web de Gedeones.
- * 4. (Opcional) Si usas el modo servidor (`SUBMISSIONS_WEBHOOK_URL`), define $SHARED_TOKEN
- *    igual al valor de `SUBMISSIONS_WEBHOOK_TOKEN`.
+ * 2. Abre https://tudominio.cl/api/enviar-formulario.php?ping=1 en el navegador:
+ *    debe responder {"ok":true,"service":"gedeones-forms-php",...}.
+ * 3. Configura $FROM_EMAIL y $ALLOWED_ORIGINS abajo.
+ *    - Si tu hosting permite mail() nativo, funciona sin llenar SMTP.
+ *    - Si Gmail marca el correo como spam o tu hosting bloquea mail(), completa la sección SMTP
+ *      (con los datos SMTP de tu cPanel o con smtp.gmail.com + Contraseña de aplicación).
+ * 4. Pega la URL pública de este archivo en `src/config/site.ts` -> `FORM_CONFIG.externalEndpointUrl`
+ *    (o en la variable de entorno `VITE_FORM_ENDPOINT_URL`).
  */
 
 declare(strict_types=1);
 
 // ============================================================
-// CONFIGURACIÓN (edita estos valores antes de subir)
+// 1. CONFIGURACIÓN PRINCIPAL (edita estos valores antes de subir)
 // ============================================================
 $TO_EMAIL = 'academiagedeonescl@gmail.com';
-$FROM_EMAIL = 'notificaciones@tudominio.cl'; // Reemplaza por un correo creado en tu hosting
+$FROM_EMAIL = 'notificaciones@tudominio.cl'; // Reemplaza por un correo real de tu hosting (o tu Gmail si usas SMTP Gmail)
 $FROM_NAME = 'Club Deportivo Gedeones';
+
+// Dominios desde los cuales se permitirá enviar formularios (CORS)
 $ALLOWED_ORIGINS = [
     'https://gedeones-clubhouse-live.lovable.app',
     'https://tudominio.cl',
     'https://www.tudominio.cl',
-    // Agrega aquí tu dominio final si es distinto
+    'http://localhost:5173',
 ];
-$SHARED_TOKEN = ''; // Opcional: solo si envías desde servidor con SUBMISSIONS_WEBHOOK_TOKEN
+
+// Opcional: si usas reenvío servidor-a-servidor (SUBMISSIONS_WEBHOOK_TOKEN)
+$SHARED_TOKEN = '';
 
 // ============================================================
-// CORS y método HTTP
+// 2. SMTP AUTENTICADO OPCIONAL (recomendado si mail() cae en spam)
+//    Déjalo vacío ('') para usar mail() nativo del hosting.
+//    Ejemplo Gmail:  $SMTP_HOST = 'smtp.gmail.com'; $SMTP_PORT = 465; $SMTP_ENCRYPTION = 'ssl';
+//                    $SMTP_USER = 'academiagedeonescl@gmail.com'; $SMTP_PASS = 'xxxx xxxx xxxx xxxx'; (App Password)
+//    Ejemplo cPanel: $SMTP_HOST = 'mail.tudominio.cl'; $SMTP_PORT = 465; $SMTP_ENCRYPTION = 'ssl';
+// ============================================================
+$SMTP_HOST = '';
+$SMTP_PORT = 465;        // 465 para 'ssl', 587 para 'tls' (STARTTLS)
+$SMTP_ENCRYPTION = 'ssl'; // 'ssl' o 'tls'
+$SMTP_USER = '';
+$SMTP_PASS = '';
+
+// ============================================================
+// CORS y verificación rápida (?ping=1)
 // ============================================================
 header('Content-Type: application/json; charset=utf-8');
 
@@ -38,15 +59,26 @@ if ($origin !== '' && in_array($origin, $ALLOWED_ORIGINS, true)) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
 }
-header('Access-Control-Allow-Methods: POST, OPTIONS');
+header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Accept, X-Gedeones-Token');
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if ($method === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+if ($method === 'GET' && isset($_GET['ping'])) {
+    echo json_encode([
+        'ok' => true,
+        'service' => 'gedeones-forms-php',
+        'mode' => ($SMTP_HOST !== '' && $SMTP_USER !== '' && $SMTP_PASS !== '') ? 'smtp' : 'mail',
+        'php' => PHP_VERSION,
+    ]);
+    exit;
+}
+
+if ($method !== 'POST') {
     http_response_code(405);
     echo json_encode(['success' => false, 'error' => 'Método no permitido']);
     exit;
@@ -95,7 +127,8 @@ function clean_text(mixed $value, int $maxLen = 500): string {
     if (!is_string($value)) {
         return '';
     }
-    return mb_substr(trim($value), 0, $maxLen, 'UTF-8');
+    $trimmed = trim($value);
+    return function_exists('mb_substr') ? mb_substr($trimmed, 0, $maxLen, 'UTF-8') : substr($trimmed, 0, $maxLen);
 }
 
 $replyEmail = clean_header_value(clean_text($payload['email'] ?? '', 255));
@@ -168,25 +201,145 @@ if ($kind === 'enrollment') {
 
 $lines[] = "";
 $lines[] = "Responde directamente a este correo para contactar al remitente.";
-$messageBody = implode("\n", $lines);
+$messageBody = implode("\r\n", $lines);
 
 // ============================================================
-// Envío del correo
+// Envío SMTP nativo por socket (sin Composer ni librerías)
 // ============================================================
-$encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
-$headers = [
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'From: ' . clean_header_value($FROM_NAME) . ' <' . clean_header_value($FROM_EMAIL) . '>',
-    'Reply-To: ' . $replyEmail,
-    'X-Mailer: Gedeones-PHP',
-];
+function smtp_read($socket): string {
+    $data = '';
+    while (($line = fgets($socket, 515)) !== false) {
+        $data .= $line;
+        if (isset($line[3]) && $line[3] === ' ') {
+            break;
+        }
+    }
+    return $data;
+}
 
-$sent = mail($TO_EMAIL, $encodedSubject, $messageBody, implode("\r\n", $headers));
+function smtp_cmd($socket, string $cmd, array $expectedCodes): bool {
+    fwrite($socket, $cmd . "\r\n");
+    $resp = smtp_read($socket);
+    $code = (int) substr($resp, 0, 3);
+    return in_array($code, $expectedCodes, true);
+}
+
+function send_via_smtp(
+    string $host,
+    int $port,
+    string $encryption,
+    string $user,
+    string $pass,
+    string $fromEmail,
+    string $fromName,
+    string $toEmail,
+    string $replyEmail,
+    string $subject,
+    string $body
+): bool {
+    $transport = ($encryption === 'ssl') ? "ssl://{$host}:{$port}" : "tcp://{$host}:{$port}";
+    $socket = @stream_socket_client($transport, $errno, $errstr, 15);
+    if (!$socket) {
+        return false;
+    }
+    stream_set_timeout($socket, 15);
+
+    if ((int) substr(smtp_read($socket), 0, 3) !== 220) {
+        fclose($socket);
+        return false;
+    }
+
+    $ehloHost = $_SERVER['SERVER_NAME'] ?? 'localhost';
+    if (!smtp_cmd($socket, "EHLO {$ehloHost}", [250])) {
+        fclose($socket);
+        return false;
+    }
+
+    if ($encryption === 'tls') {
+        if (!smtp_cmd($socket, 'STARTTLS', [220])) {
+            fclose($socket);
+            return false;
+        }
+        if (!@stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            fclose($socket);
+            return false;
+        }
+        if (!smtp_cmd($socket, "EHLO {$ehloHost}", [250])) {
+            fclose($socket);
+            return false;
+        }
+    }
+
+    if (!smtp_cmd($socket, 'AUTH LOGIN', [334])
+        || !smtp_cmd($socket, base64_encode($user), [334])
+        || !smtp_cmd($socket, base64_encode($pass), [235])
+        || !smtp_cmd($socket, "MAIL FROM:<{$fromEmail}>", [250])
+        || !smtp_cmd($socket, "RCPT TO:<{$toEmail}>", [250, 251])
+        || !smtp_cmd($socket, 'DATA', [354])
+    ) {
+        fclose($socket);
+        return false;
+    }
+
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $encodedFrom = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+    $safeBody = preg_replace('/^\./m', '..', $body);
+
+    $rawEmail = implode("\r\n", [
+        'Date: ' . date('r'),
+        "From: {$encodedFrom} <{$fromEmail}>",
+        "To: <{$toEmail}>",
+        "Reply-To: <{$replyEmail}>",
+        "Subject: {$encodedSubject}",
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: 8bit',
+        '',
+        $safeBody,
+        '.',
+    ]);
+
+    $ok = smtp_cmd($socket, $rawEmail, [250]);
+    smtp_cmd($socket, 'QUIT', [221]);
+    fclose($socket);
+    return $ok;
+}
+
+// ============================================================
+// Ejecución del envío (SMTP si está configurado, si no mail())
+// ============================================================
+$useSmtp = ($SMTP_HOST !== '' && $SMTP_USER !== '' && $SMTP_PASS !== '');
+
+if ($useSmtp) {
+    $sent = send_via_smtp(
+        $SMTP_HOST,
+        $SMTP_PORT,
+        $SMTP_ENCRYPTION,
+        $SMTP_USER,
+        $SMTP_PASS,
+        clean_header_value($FROM_EMAIL),
+        clean_header_value($FROM_NAME),
+        clean_header_value($TO_EMAIL),
+        $replyEmail,
+        $subject,
+        $messageBody
+    );
+} else {
+    $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+    $encodedFrom = '=?UTF-8?B?' . base64_encode(clean_header_value($FROM_NAME)) . '?=';
+    $headers = [
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'From: ' . $encodedFrom . ' <' . clean_header_value($FROM_EMAIL) . '>',
+        'Reply-To: ' . $replyEmail,
+        'X-Mailer: Gedeones-PHP',
+    ];
+    $sent = mail($TO_EMAIL, $encodedSubject, $messageBody, implode("\r\n", $headers));
+}
 
 if (!$sent) {
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'No se pudo enviar el correo desde el hosting']);
+    echo json_encode(['success' => false, 'error' => 'No se pudo enviar el correo desde el hosting PHP']);
     exit;
 }
 
