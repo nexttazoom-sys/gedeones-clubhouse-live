@@ -48,7 +48,7 @@ export const u = (id: string, _w = 1200) => PHOTO_ASSETS[id] ?? "";
 
 export const CONTACT = {
   whatsapp: "+56948425893",
-  whatsappUrl: "https://wa.me/+56948425893",
+  whatsappUrl: "https://wa.me/56948425893",
   instagram: "@academiagedeones",
   instagramUrl: "https://www.instagram.com/academiagedeones",
   tiktokUrl: "https://www.tiktok.com/@academiagedeones",
@@ -69,7 +69,7 @@ export const FORM_CONFIG = {
 } as const;
 
 export const waLink = (text: string) =>
-  `${CONTACT.whatsappUrl}?text=${encodeURIComponent(text)}`;
+  `https://wa.me/${CONTACT.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 
 export type Rama = "Fútbol" | "Básquet Femenino" | "Gedeones Fit" | "Arqueros" | "Sábado familiar";
 

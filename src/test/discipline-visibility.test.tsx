@@ -119,6 +119,13 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
     expect(status.textContent).toContain("¡Inscripción recibida!");
     expect(status.textContent).toContain("Camila Soto");
     expect(status.textContent).toContain("Básquet Femenino");
+    const waAnchor = status.querySelector("a");
+    expect(waAnchor?.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/56948425893\?text=/);
+    const waUrl = new URL(waAnchor!.getAttribute("href")!);
+    expect(waUrl.pathname).toBe("/56948425893");
+    expect(waUrl.searchParams.get("text")).toContain("Camila Soto");
+    expect(waUrl.searchParams.get("text")).toContain("Básquet Femenino");
+    expect(waUrl.searchParams.get("text")).toContain("+56987654321");
     expect(submitMock).toHaveBeenCalledTimes(1);
     expect(submitMock.mock.calls[0]?.[0]).toEqual({
       data: {

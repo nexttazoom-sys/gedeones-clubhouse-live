@@ -36,7 +36,7 @@ function Success({ title, text, wa }: { title: string; text: string; wa: string 
       <CheckCircle2 className="mx-auto size-14 text-orange-light" />
       <h3 className="mt-4 text-4xl">{title}</h3>
       <p className="mx-auto mt-3 max-w-md text-mist">{text}</p>
-      <a href={wa} target="_blank" rel="noreferrer" className={`${btnOutline} mt-6`}>Confirmar también por WhatsApp</a>
+      <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btnOutline} mt-6`}>Confirmar también por WhatsApp</a>
     </div>
   );
 }
@@ -72,7 +72,9 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
       <Success
         title="¡Inscripción recibida!"
         text={`Gracias, ${done.apoderado}. Te contactaremos al ${done.telefono} para coordinar tu clase de prueba gratis de ${done.disciplina}.`}
-        wa={waLink(`¡Hola Gedeones! Soy ${done.apoderado}. Quiero inscribirme en ${done.disciplina}${done.hijo ? ` (hijo/a: ${done.hijo}, ${done.edad ?? ""} años)` : ""}.`)}
+        wa={waLink(
+          `¡Hola Gedeones! Soy ${done.apoderado}. Quiero inscribirme en ${done.disciplina}${done.hijo ? ` (hijo/a: ${done.hijo}${done.edad ? `, ${done.edad} años` : ""})` : ""}. Teléfono: ${done.telefono} | Email: ${done.email}`,
+        )}
       />
     );
 

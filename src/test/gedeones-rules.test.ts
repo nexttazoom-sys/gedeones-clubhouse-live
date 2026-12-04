@@ -12,5 +12,5 @@ describe('Reglas Gedeones',()=>{
  it('fútbol mantiene lunes miércoles sábado',()=>expect(DISCIPLINES.find(d=>d.slug==='futbol')?.days).toBe('Lunes, miércoles y sábado'));
  it('básquet mantiene martes y jueves',()=>expect(DISCIPLINES.find(d=>d.slug==='basquet-femenino')?.days).toBe('Martes y jueves'));
  it('Fit mantiene lunes a jueves más sábado familiar',()=>expect(DISCIPLINES.find(d=>d.slug==='fit')?.days).toBe('Lunes a jueves + sábado familiar'));
- it('pedido WhatsApp usa el teléfono del club y talla/cantidad',()=>{const url=new URL(buildOrderMessage([{id:'camiseta-futbol',size:'M',qty:2}]));expect(url.pathname).toBe('/+56948425893');expect(url.searchParams.get('text')).toContain('2 x Camiseta oficial de fútbol (talla M)');expect(CONTACT.youtubeUrl).toBe('https://www.youtube.com/@academiagedeones')});
+ it('pedido WhatsApp usa el teléfono del club y talla/cantidad',()=>{const url=new URL(buildOrderMessage([{id:'camiseta-futbol',size:'M',qty:2}]));expect(url.pathname).toBe('/56948425893');expect(url.searchParams.get('text')).toContain('2 x Camiseta oficial de fútbol (talla M)');expect(CONTACT.youtubeUrl).toBe('https://www.youtube.com/@academiagedeones')});
 });
