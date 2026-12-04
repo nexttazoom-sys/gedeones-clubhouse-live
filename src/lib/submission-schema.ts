@@ -19,7 +19,6 @@ export const enrollSchema = z
     disciplina: z.enum(DISCIPLINAS, { message: "Elige una disciplina" }),
     hijo: z.string().trim().max(100).optional(),
     edad: z.string().trim().max(3).optional(),
-    planFamilia: z.enum(["Sí", "No"]),
   })
   .superRefine((d, ctx) => {
     if (d.disciplina !== "Gedeones Fit") {

@@ -55,8 +55,7 @@ Cada envío realiza un `POST` con `Content-Type: application/json`:
     "email": "camila@example.cl",
     "disciplina": "Básquet Femenino",
     "hijo": "Antonia",
-    "edad": "14",
-    "planFamilia": "Sí"
+    "edad": "14"
   }
 }
 ```

@@ -2,7 +2,7 @@ import { describe,it,expect } from 'vitest';
 import { enrollSchema } from '@/lib/submission-schema';
 import { DISCIPLINES, CONTACT } from '@/config/site';
 import { buildOrderMessage } from '@/lib/cart';
-const base={apoderado:'Apoderada Prueba',telefono:'+56912345678',email:'prueba@example.com',disciplina:'Básquet Femenino',hijo:'Alumna Prueba',edad:'10',planFamilia:'Sí'};
+const base={apoderado:'Apoderada Prueba',telefono:'+56912345678',email:'prueba@example.com',disciplina:'Básquet Femenino',hijo:'Alumna Prueba',edad:'10'};
 describe('Reglas Gedeones',()=>{
  it('acepta el límite de 10 años en básquet femenino',()=>expect(enrollSchema.safeParse({...base,edad:'10'}).success).toBe(true));
  it('acepta el límite de 18 años en básquet femenino',()=>expect(enrollSchema.safeParse({...base,edad:'18'}).success).toBe(true));

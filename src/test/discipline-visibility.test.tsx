@@ -66,7 +66,7 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
       renderWithQuery(<BasquetPage />);
     const html = container.innerHTML;
 
-    // 1. Ausencia total en DOM de secciones ocultas y marcadores
+    // 1. Ausencia total en DOM de secciones ocultas, marcadores y campo Plan Familia
     expect(html).not.toContain("Entrenadores");
     expect(html).not.toContain("Galería");
     expect(html).not.toContain("[NOMBRE ENTRENADORA]");
@@ -74,6 +74,8 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
     expect(html).not.toContain("Head coach");
     expect(html).not.toContain("Asistente técnico");
     expect(html).not.toContain("Ver todo →");
+    expect(html).not.toContain("¿Quieres el Plan Familia?");
+    expect(container.querySelector("#planFamilia")).toBeNull();
 
     // 2. Orden exacto de secciones y alternancia de fondos entre Horarios e Inscripción
     const sections = Array.from(container.querySelectorAll("section"));

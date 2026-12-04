@@ -52,7 +52,6 @@ function buildRows(submission: ClubSubmission): Array<[string, string]> {
     ];
     if (p.hijo) rows.push(["Hijo o hija", p.hijo]);
     if (p.edad) rows.push(["Edad", `${p.edad} años`]);
-    rows.push(["Plan Familia", p.planFamilia]);
     return rows;
   }
 

@@ -27,7 +27,6 @@ describe("Notificación por correo (Resend) de formularios", () => {
           disciplina: "Básquet Femenino",
           hijo: "Antonia",
           edad: "14",
-          planFamilia: "Sí",
         },
       },
       { now: new Date("2026-12-03T23:45:00.000Z") },
@@ -76,7 +75,6 @@ describe("Notificación por correo (Resend) de formularios", () => {
           disciplina: "Gedeones Fit",
           hijo: "",
           edad: "",
-          planFamilia: "No",
         },
       },
       { apiKey: "", fetchImpl: fetchMock as unknown as typeof fetch },
@@ -105,7 +103,6 @@ describe("Notificación por correo (Resend) de formularios", () => {
           disciplina: "Fútbol",
           hijo: "Mateo",
           edad: "10",
-          planFamilia: "Sí",
         },
       },
       { apiKey: "re_test_key", fetchImpl: fetchMock as unknown as typeof fetch },
@@ -157,7 +154,6 @@ describe("Notificación por correo (Resend) de formularios", () => {
         disciplina: "Básquet Femenino" as const,
         hijo: "Antonia",
         edad: "14",
-        planFamilia: "Sí" as const,
       },
     };
 

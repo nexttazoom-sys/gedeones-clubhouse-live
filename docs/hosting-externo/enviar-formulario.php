@@ -147,7 +147,6 @@ if ($kind === 'enrollment') {
     $disciplina = clean_text($payload['disciplina'] ?? '', 60);
     $hijo = clean_text($payload['hijo'] ?? '', 100);
     $edad = clean_text($payload['edad'] ?? '', 10);
-    $planFamilia = clean_text($payload['planFamilia'] ?? '', 10);
 
     if ($apoderado === '' || $telefono === '' || $disciplina === '') {
         http_response_code(422);
@@ -171,7 +170,6 @@ if ($kind === 'enrollment') {
     if ($edad !== '') {
         $lines[] = "Edad: {$edad} años";
     }
-    $lines[] = "Plan Familia: {$planFamilia}";
 } else {
     $empresa = clean_text($payload['empresa'] ?? '', 100);
     $contacto = clean_text($payload['contacto'] ?? '', 100);

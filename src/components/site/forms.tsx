@@ -72,7 +72,7 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
       <Success
         title="¡Inscripción recibida!"
         text={`Gracias, ${done.apoderado}. Te contactaremos al ${done.telefono} para coordinar tu clase de prueba gratis de ${done.disciplina}.`}
-        wa={waLink(`¡Hola Gedeones! Soy ${done.apoderado}. Quiero inscribirme en ${done.disciplina}${done.hijo ? ` (hijo/a: ${done.hijo}, ${done.edad ?? ""} años)` : ""}. Plan Familia: ${done.planFamilia}.`)}
+        wa={waLink(`¡Hola Gedeones! Soy ${done.apoderado}. Quiero inscribirme en ${done.disciplina}${done.hijo ? ` (hijo/a: ${done.hijo}, ${done.edad ?? ""} años)` : ""}.`)}
       />
     );
 
@@ -90,10 +90,7 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
       </Field>
       <Field id="hijo" label={kids ? "Nombre del hijo o hija" : "Nombre del hijo o hija (si aplica)"} error={errors["hijo"]}><input id="hijo" name="hijo" className={field} /></Field>
       <Field id="edad" label="Edad del hijo o hija" error={errors["edad"]}><input id="edad" name="edad" inputMode="numeric" className={field} /></Field>
-      <Field id="planFamilia" label="¿Quieres el Plan Familia?" error={errors["planFamilia"]}>
-        <select id="planFamilia" name="planFamilia" className={field} defaultValue="Sí"><option>Sí</option><option>No</option></select>
-      </Field>
-      <div className="flex items-end"><Button variant="unstyled" size="unstyled" type="submit" disabled={mutation.isPending} className={`${btnPrimary} w-full`}>{mutation.isPending?"Enviando…":"Enviar"}</Button></div>
+      <div className="sm:col-span-2"><Button variant="unstyled" size="unstyled" type="submit" disabled={mutation.isPending} className={`${btnPrimary} w-full sm:w-auto`}>{mutation.isPending?"Enviando…":"Enviar"}</Button></div>
       {mutation.isError&&<p role="alert" className="text-orange-light sm:col-span-2">No pudimos enviar tu solicitud. Intenta nuevamente o contáctanos por WhatsApp.</p>}
       <p className="text-xs text-mist sm:col-span-2">Al enviar autorizas al club a contactarte para gestionar esta solicitud. Tus datos no se publican.</p>
     </form>
