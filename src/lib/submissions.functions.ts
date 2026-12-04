@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { submissionSchema } from "./submission-schema";
 import { sendSubmissionNotificationEmail } from "./submission-email";
+import { submitToExternalEndpoint } from "./form-transport";
 import type { Database } from "@/integrations/supabase/types";
 
 export const submitClubForm = createServerFn({ method: "POST" })
@@ -46,6 +47,22 @@ export const submitClubForm = createServerFn({ method: "POST" })
       throw new Error("No se pudo guardar tu solicitud. Intenta nuevamente.");
     }
 
+    const webhookUrl = process.env["SUBMISSIONS_WEBHOOK_URL"]?.trim();
+    let webhookSent = false;
+    if (webhookUrl) {
+      try {
+        const webhookToken = process.env["SUBMISSIONS_WEBHOOK_TOKEN"]?.trim();
+        await submitToExternalEndpoint(
+          webhookUrl,
+          data,
+          webhookToken ? { token: webhookToken } : undefined,
+        );
+        webhookSent = true;
+      } catch {
+        console.error("[submissions] No se pudo reenviar la solicitud al hosting externo.");
+      }
+    }
+
     const emailResult = await sendSubmissionNotificationEmail(data);
-    return { success: true, emailSent: emailResult.sent };
+    return { success: true, emailSent: emailResult.sent, webhookSent };
   });

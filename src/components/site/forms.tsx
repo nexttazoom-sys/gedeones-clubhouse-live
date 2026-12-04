@@ -4,6 +4,8 @@ import { z } from "zod";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { submitClubForm } from "@/lib/submissions.functions";
+import { getExternalFormEndpoint, submitToExternalEndpoint } from "@/lib/form-transport";
+import type { ClubSubmission } from "@/lib/submission-email";
 import { enrollSchema, sponsorSchema, DISCIPLINAS } from "@/lib/submission-schema";
 import { CheckCircle2 } from "lucide-react";
 import { waLink } from "@/config/site";
@@ -45,7 +47,13 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
   const [disc, setDisc] = useState<string>(defaultDisciplina ?? "");
 
   const save = useServerFn(submitClubForm);
-  const mutation = useMutation({mutationFn: save});
+  const externalEndpoint = getExternalFormEndpoint();
+  const mutation = useMutation({
+    mutationFn: (input: { data: ClubSubmission }) =>
+      externalEndpoint
+        ? submitToExternalEndpoint(externalEndpoint, input.data)
+        : save(input),
+  });
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const r = enrollSchema.safeParse(collect(e.currentTarget));
@@ -96,7 +104,13 @@ export function SponsorForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [done, setDone] = useState<z.infer<typeof sponsorSchema> | null>(null);
   const save = useServerFn(submitClubForm);
-  const mutation = useMutation({mutationFn: save});
+  const externalEndpoint = getExternalFormEndpoint();
+  const mutation = useMutation({
+    mutationFn: (input: { data: ClubSubmission }) =>
+      externalEndpoint
+        ? submitToExternalEndpoint(externalEndpoint, input.data)
+        : save(input),
+  });
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const r = sponsorSchema.safeParse(collect(e.currentTarget));

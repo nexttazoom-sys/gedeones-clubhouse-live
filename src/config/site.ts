@@ -57,6 +57,17 @@ export const CONTACT = {
   email: "academiagedeonescl@gmail.com",
 };
 
+/**
+ * Configuración del envío de formularios a un hosting externo.
+ * - Si `externalEndpointUrl` está vacío (""), usa el servidor integrado (Supabase + Resend / webhook).
+ * - Si pones una URL (ej. "https://tudominio.cl/api/enviar-formulario.php" o Formspree/n8n/Make),
+ *   los formularios enviarán directamente un POST JSON a tu otro hosting.
+ * También puedes configurarlo por variable de entorno `VITE_FORM_ENDPOINT_URL`.
+ */
+export const FORM_CONFIG = {
+  externalEndpointUrl: "",
+} as const;
+
 export const waLink = (text: string) =>
   `${CONTACT.whatsappUrl}?text=${encodeURIComponent(text)}`;
 

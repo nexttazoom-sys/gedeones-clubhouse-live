@@ -4,6 +4,10 @@ import {
   escapeHtml,
   sendSubmissionNotificationEmail,
 } from "@/lib/submission-email";
+import {
+  buildExternalSubmissionBody,
+  submitToExternalEndpoint,
+} from "@/lib/form-transport";
 
 describe("Notificación por correo (Resend) de formularios", () => {
   it("escapa HTML malicioso correctamente", () => {
@@ -138,5 +142,61 @@ describe("Notificación por correo (Resend) de formularios", () => {
 
     expect(result).toEqual({ sent: false, reason: "http_error", status: 401 });
     errSpy.mockRestore();
+  });
+
+  it("envía JSON estándar a un endpoint en otro hosting con token opcional", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ success: true }), { status: 200 }),
+    );
+    const submission = {
+      kind: "enrollment" as const,
+      payload: {
+        apoderado: "Camila Soto",
+        telefono: "+56 9 1234-5678",
+        email: "camila@example.cl",
+        disciplina: "Básquet Femenino" as const,
+        hijo: "Antonia",
+        edad: "14",
+        planFamilia: "Sí" as const,
+      },
+    };
+
+    const body = buildExternalSubmissionBody(submission);
+    expect(body.to).toBe("academiagedeonescl@gmail.com");
+    expect(body.replyTo).toBe("camila@example.cl");
+    expect(body.subject).toBe("Nueva inscripción · Básquet Femenino — Camila Soto");
+
+    const res = await submitToExternalEndpoint(
+      "https://mi-otro-hosting.cl/api/enviar-formulario.php",
+      submission,
+      { fetchImpl: fetchMock as unknown as typeof fetch, token: "secreto-123" },
+    );
+
+    expect(res).toEqual({ success: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://mi-otro-hosting.cl/api/enviar-formulario.php");
+    expect((init.headers as Record<string, string>)["X-Gedeones-Token"]).toBe("secreto-123");
+    expect(JSON.parse(String(init.body))).toEqual(body);
+  });
+
+  it("lanza error claro cuando el hosting externo responde HTTP 500", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("Error", { status: 500 }));
+    await expect(
+      submitToExternalEndpoint(
+        "https://mi-otro-hosting.cl/api/enviar-formulario.php",
+        {
+          kind: "sponsor",
+          payload: {
+            empresa: "Empresa Test",
+            contacto: "Ana",
+            email: "ana@empresa.cl",
+            telefono: "+56912345678",
+            mensaje: "Hola",
+          },
+        },
+        { fetchImpl: fetchMock as unknown as typeof fetch },
+      ),
+    ).rejects.toThrow("HTTP 500");
   });
 });
