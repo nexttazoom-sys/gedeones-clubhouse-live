@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, MapPin } from "lucide-react";
 import { DISCIPLINES, PHOTOS, type Discipline } from "@/config/site";
@@ -17,12 +18,14 @@ type DisciplinePageProps = {
   slug: Discipline["slug"];
   showCoaches?: boolean;
   showGallery?: boolean;
+  gallerySlot?: ReactNode;
 };
 
 export function DisciplinePage({
   slug,
   showCoaches = true,
   showGallery = true,
+  gallerySlot,
 }: DisciplinePageProps) {
   const d = DISCIPLINES.find((x) => x.slug === slug);
   if (!d) return null;
@@ -175,17 +178,21 @@ export function DisciplinePage({
         </section>
       )}
 
-      {showGallery && (
-        <section className={`${container} pb-20`}>
-          <div className="mb-8 flex items-end justify-between gap-4">
-            <h2 className="text-5xl sm:text-6xl">Galería</h2>
-            <Link to="/galeria" className="text-sm font-bold uppercase text-orange-light hover:underline">
-              Ver todo →
-            </Link>
-          </div>
-          <PhotoGrid photos={photos} bento={false} />
-        </section>
-      )}
+      {showGallery &&
+        (gallerySlot ?? (
+          <section className={`${container} pb-20`}>
+            <div className="mb-8 flex items-end justify-between gap-4">
+              <h2 className="text-5xl sm:text-6xl">Galería</h2>
+              <Link
+                to="/galeria"
+                className="text-sm font-bold uppercase text-orange-light hover:underline"
+              >
+                Ver todo →
+              </Link>
+            </div>
+            <PhotoGrid photos={photos} bento={false} />
+          </section>
+        ))}
 
       <section id="inscripcion" className="scroll-mt-32 bg-navy/40 py-20">
         <div className={`${container} max-w-4xl`}>

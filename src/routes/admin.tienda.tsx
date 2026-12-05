@@ -4,6 +4,7 @@ import {
   Check,
   ExternalLink,
   EyeOff,
+  Images,
   Loader2,
   LogOut,
   Pencil,
@@ -190,6 +191,10 @@ function AdminTiendaPanel() {
             <Plus className="size-4" aria-hidden />
             Agregar producto
           </Button>
+          <Link to="/admin/galeria" className={btnOutline}>
+            <Images className="size-4" aria-hidden />
+            Galería
+          </Link>
           <Link to="/tienda" className={btnOutline}>
             Ver tienda
           </Link>

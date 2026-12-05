@@ -33,7 +33,12 @@ vi.mock("@tanstack/react-start", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-start")>();
   return {
     ...actual,
-    useServerFn: () => submitMock,
+    useServerFn: (fn: unknown) => {
+      if (fn && typeof fn === "function" && String(fn).includes("facebook")) {
+        return vi.fn().mockResolvedValue({ configured: false, albums: [] });
+      }
+      return submitMock;
+    },
   };
 });
 
@@ -201,19 +206,35 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
     });
   });
 
-  it("/futbol mantiene intactos Horarios de Fútbol, Entrenadores (3) y Galería con enlace a /galeria", () => {
-    const FutbolPage = FutbolRoute.options.component!;
-    const { container } = renderWithQuery(<FutbolPage />);
-    const html = container.innerHTML;
+  it("/futbol oculta Entrenadores del DOM, mantiene Horarios de Fútbol y muestra Galería (respaldo sin token)", async () => {
+    const searchSpy = vi.spyOn(FutbolRoute, "useSearch").mockReturnValue({});
+    const navSpy = vi.spyOn(FutbolRoute, "useNavigate").mockReturnValue(vi.fn());
+    try {
+      const FutbolPage = FutbolRoute.options.component!;
+      const { container, findByText } = renderWithQuery(<FutbolPage />);
+      expect(await findByText("Fútbol Sub 12")).toBeTruthy();
+      const html = container.innerHTML;
 
-    expect(html).toContain("Horarios de Fútbol");
-    expect(html).toContain("Entrenadores");
-    expect(html).toContain("Director técnico");
-    expect(html).toContain("Entrenadora fútbol femenino");
-    expect(html).toContain("Preparador de arqueros");
-    expect(html).toContain("Galería");
-    expect(html).toContain("Ver todo →");
-    expect(container.querySelector('a[href="/galeria"]')).not.toBeNull();
+      expect(html).toContain("Horarios de Fútbol");
+      expect(html).not.toContain("Entrenadores");
+      expect(html).not.toContain("[NOMBRE ENTRENADOR]");
+      expect(html).not.toContain("[NOMBRE ENTRENADORA]");
+      expect(html).not.toContain("Director técnico");
+      expect(html).not.toContain("Preparador de arqueros");
+      expect(html).toContain("Galería");
+      expect(html).toContain("Ver todo →");
+      expect(container.querySelector('a[href="/galeria"]')).not.toBeNull();
+
+      // Verifica orden: Horarios -> Galería -> Inscripción
+      const sections = Array.from(container.querySelectorAll("section"));
+      const horariosIdx = sections.findIndex((s) => s.id === "horarios");
+      const inscripcionIdx = sections.findIndex((s) => s.id === "inscripcion");
+      expect(horariosIdx).toBeGreaterThan(-1);
+      expect(inscripcionIdx).toBe(horariosIdx + 2);
+    } finally {
+      searchSpy.mockRestore();
+      navSpy.mockRestore();
+    }
   });
 
   it("reversibilidad independiente: reactivar una sección en una disciplina no afecta la otra", () => {
@@ -243,7 +264,7 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
       routeTree,
       context: { queryClient: new QueryClient() },
     });
-    for (const path of ["/basquet-femenino", "/fit", "/futbol", "/galeria"]) {
+    for (const path of ["/basquet-femenino", "/fit", "/futbol", "/galeria", "/admin/galeria"]) {
       const matches = router.matchRoutes(path);
       expect(matches.at(-1)?.routeId).toBe(path);
       expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);

@@ -1,24 +1,25 @@
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { GalleryInstagramPortal } from "@/components/site/InstagramPortal";
 import { PhotoGrid } from "@/components/site/PhotoGrid";
 import { Button } from "@/components/ui/button";
-import { PHOTOS } from "@/config/site";
+import { Skeleton } from "@/components/ui/skeleton";
 import { container, eyebrow } from "@/components/site/ui";
+import { usePublishedGalleryPhotos } from "@/hooks/use-gallery-photos";
+import {
+  GALLERY_FILTER_OPTIONS,
+  GALLERY_PAGE_SIZE,
+  filterGalleryPhotos,
+  filterToRamaQuery,
+  ramaQueryToFilter,
+} from "@/lib/gallery";
 import { seo } from "@/lib/seo";
+import type { GalleryFilterValue } from "@/types/gallery";
 
 type GaleriaSearch = {
   rama?: string;
   momento?: string;
 };
-
-const PHOTO_FILTERS = [
-  "Todas",
-  "Fútbol",
-  "Básquet Femenino",
-  "Gedeones Fit",
-  "Arqueros",
-  "Sábado familiar",
-];
 
 export const Route = createFileRoute("/galeria")({
   validateSearch: (s: Record<string, unknown>): GaleriaSearch => {
@@ -36,8 +37,53 @@ export const Route = createFileRoute("/galeria")({
 });
 
 function Page() {
-  const { rama = "Todas", momento } = Route.useSearch();
+  const { rama, momento } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const activeFilter = ramaQueryToFilter(rama);
+  const [visibleCount, setVisibleCount] = useState(GALLERY_PAGE_SIZE);
+
+  const { data, isLoading, isError, refetch } = usePublishedGalleryPhotos();
+  const allPhotos = useMemo(() => data?.photos ?? [], [data?.photos]);
+
+  const countsByFilter = useMemo(() => {
+    const counts: Record<GalleryFilterValue, number> = {
+      todas: allPhotos.length,
+      futbol: 0,
+      basquet: 0,
+      fit: 0,
+      arqueros: 0,
+      "sabado-familiar": 0,
+    };
+    for (const photo of allPhotos) {
+      if (photo.category !== "general") {
+        counts[photo.category] = (counts[photo.category] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [allPhotos]);
+
+  const effectiveFilter: GalleryFilterValue =
+    activeFilter !== "todas" && countsByFilter[activeFilter] === 0 && !isLoading
+      ? "todas"
+      : activeFilter;
+
+  const filteredPhotos = useMemo(
+    () => filterGalleryPhotos(allPhotos, effectiveFilter),
+    [allPhotos, effectiveFilter],
+  );
+
+  const visiblePhotos = useMemo(
+    () =>
+      filteredPhotos.slice(0, visibleCount).map((p) => ({
+        id: p.id,
+        img: p.src,
+        label: p.label,
+        alt: p.alt,
+      })),
+    [filteredPhotos, visibleCount],
+  );
+
+  const hasMore = visibleCount < filteredPhotos.length;
 
   const openMomento = (id: string) => {
     navigate({
@@ -57,12 +103,14 @@ function Page() {
     });
   };
 
-  const selectRama = (nextRama: string) => {
+  const selectFilter = (nextFilter: GalleryFilterValue) => {
+    setVisibleCount(GALLERY_PAGE_SIZE);
+    const nextRama = filterToRamaQuery(nextFilter);
     navigate({
       search: (prev) => {
         const next: GaleriaSearch = {};
         if (prev.momento) next.momento = prev.momento;
-        if (nextRama !== "Todas") next.rama = nextRama;
+        if (nextRama) next.rama = nextRama;
         return next;
       },
       replace: true,
@@ -81,21 +129,80 @@ function Page() {
         <div className="border-t border-border pt-16 md:pt-20">
           <p className={eyebrow}>Archivo fotográfico</p>
           <h2 className="mt-2 text-5xl sm:text-6xl">Fotos del club</h2>
-          <div className="my-8 flex flex-wrap gap-2">
-            {PHOTO_FILTERS.map((f) => (
-              <Button
-                key={f}
-                variant={f === rama ? "default" : "outline"}
-                onClick={() => selectRama(f)}
-              >
-                {f}
-              </Button>
-            ))}
+
+          <div
+            className="my-8 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filtrar fotos por categoría"
+          >
+            {GALLERY_FILTER_OPTIONS.map((opt) => {
+              const count = countsByFilter[opt.value];
+              const isDisabled = !isLoading && opt.value !== "todas" && count === 0;
+              return (
+                <Button
+                  key={opt.value}
+                  type="button"
+                  variant={opt.value === effectiveFilter ? "default" : "outline"}
+                  disabled={isDisabled}
+                  onClick={() => selectFilter(opt.value)}
+                >
+                  {opt.label}
+                </Button>
+              );
+            })}
           </div>
-          <PhotoGrid
-            photos={PHOTOS.filter((p) => rama === "Todas" || p.rama === rama)}
-            bento={false}
-          />
+
+          {isLoading ? (
+            <div
+              className="grid grid-cols-2 gap-3 auto-rows-[180px] md:grid-cols-4 md:auto-rows-[240px]"
+              aria-label="Cargando fotos del club"
+            >
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="size-full rounded-[20px] bg-navy" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="rounded-[20px] border border-border bg-navy p-8 text-center">
+              <p className="text-base font-semibold text-foreground">
+                No pudimos cargar las fotos del club en este momento.
+              </p>
+              <p className="mt-1 text-sm text-mist">
+                Revisa tu conexión e inténtalo nuevamente.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-5"
+                onClick={() => void refetch()}
+              >
+                Reintentar
+              </Button>
+            </div>
+          ) : filteredPhotos.length === 0 ? (
+            <div className="rounded-[20px] border border-border bg-navy p-10 text-center">
+              <p className="text-lg font-semibold text-foreground">
+                Aún no hay fotos publicadas en esta categoría.
+              </p>
+              <p className="mt-2 text-sm text-mist">
+                Pronto subiremos nuevos momentos de nuestros entrenamientos y partidos.
+              </p>
+            </div>
+          ) : (
+            <>
+              <PhotoGrid photos={visiblePhotos} bento={false} />
+              {hasMore && (
+                <div className="mt-10 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setVisibleCount((c) => c + GALLERY_PAGE_SIZE)}
+                  >
+                    Ver más fotos ({filteredPhotos.length - visibleCount} restantes)
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </section>
     </>
