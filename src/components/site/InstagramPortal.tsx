@@ -31,6 +31,7 @@ import { SOCIAL_CONFIG } from "@/config/social.config";
 import { useInstagramFeed } from "@/hooks/use-instagram-feed";
 import {
   INSTAGRAM_FILTER_OPTIONS,
+  buildInstagramEmbedUrl,
   buildPostAlt,
   buildPostAriaLabel,
   formatRelativePostDate,
@@ -321,6 +322,23 @@ function ReelPlayer({ post }: { post: InstagramPost }) {
   }, [post.id, failed]);
 
   if (failed || !post.videoUrl) {
+    const embedUrl = buildInstagramEmbedUrl(post.permalink);
+    if (embedUrl) {
+      return (
+        <div className="relative aspect-[4/5] max-h-[65svh] w-full overflow-hidden rounded-2xl bg-deep">
+          <iframe
+            key={`${post.id}-embed`}
+            src={embedUrl}
+            title={buildPostAlt(post)}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            loading="eager"
+            className="size-full border-0 bg-deep"
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-deep">
         <img
@@ -331,11 +349,17 @@ function ReelPlayer({ post }: { post: InstagramPost }) {
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
           <p className="font-display text-2xl font-black uppercase text-foreground">
-            No se pudo cargar el video
+            Ver video en Instagram
           </p>
-          <p className="mt-2 max-w-xs text-xs text-mist">
-            El enlace temporal de Instagram caducó. Puedes verlo directamente en el perfil del club.
-          </p>
+          <a
+            href={post.permalink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${btnPrimary} mt-4`}
+          >
+            <Instagram className="size-4" aria-hidden />
+            Abrir reel en Instagram
+          </a>
         </div>
       </div>
     );
@@ -446,17 +470,41 @@ function CarouselPlayer({ post }: { post: InstagramPost }) {
           />
         )
       ) : (
-        <div className="relative flex size-full flex-col items-center justify-center p-6 text-center">
-          <img
-            src={post.thumbnail}
-            alt={buildPostAlt(post)}
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 size-full object-cover opacity-35"
-          />
-          <p className="relative font-display text-2xl font-black uppercase text-foreground">
-            No se pudo cargar el video
-          </p>
-        </div>
+        (() => {
+          const embedUrl = buildInstagramEmbedUrl(post.permalink);
+          if (embedUrl) {
+            return (
+              <iframe
+                key={`${post.id}-carousel-embed`}
+                src={embedUrl}
+                title={buildPostAlt(post)}
+                allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                allowFullScreen
+                loading="eager"
+                className="size-full border-0 bg-deep"
+              />
+            );
+          }
+          return (
+            <div className="relative flex size-full flex-col items-center justify-center p-6 text-center">
+              <img
+                src={post.thumbnail}
+                alt={buildPostAlt(post)}
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 size-full object-cover opacity-35"
+              />
+              <a
+                href={post.permalink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${btnPrimary} relative`}
+              >
+                <Instagram className="size-4" aria-hidden />
+                Ver publicación en Instagram
+              </a>
+            </div>
+          );
+        })()
       )}
 
       {slides.length > 1 && (

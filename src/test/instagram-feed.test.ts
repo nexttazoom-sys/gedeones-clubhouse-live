@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildInstagramEmbedUrl,
   buildPostAlt,
   buildPostAriaLabel,
   clampInstagramLimit,
@@ -133,5 +134,31 @@ describe("instagram-feed-parser", () => {
     const now = Date.parse("2026-12-02T12:00:00Z");
     expect(isRecentPost("2026-11-30T12:00:00Z", 7, now)).toBe(true);
     expect(formatRelativePostDate("2026-11-30T12:00:00Z", now)).toBeTruthy();
+  });
+
+  it("maneja reels de Behold con mediaUrl: null (música con copyright) y construye embed oficial seguro", () => {
+    const sample = {
+      username: "academiagedeones",
+      posts: [
+        {
+          id: "18419480203088709",
+          caption: "Feliz Cumpleaños Gedeones",
+          mediaType: "VIDEO",
+          mediaUrl: null,
+          thumbnailUrl: "https://cdn.example/cover.jpg",
+          permalink: "https://www.instagram.com/reel/DgktZsJx8rI/",
+          timestamp: "2026-12-05T16:29:18+0000",
+        },
+      ],
+    };
+
+    const { posts } = normalizeBeholdFeed(sample, ["reel", "carousel"], 9);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.kind).toBe("reel");
+    expect(posts[0]?.videoUrl).toBeUndefined();
+    expect(buildInstagramEmbedUrl(posts[0]!.permalink)).toBe(
+      "https://www.instagram.com/reel/DgktZsJx8rI/embed/",
+    );
+    expect(buildInstagramEmbedUrl("https://evil.example/reel/abc/")).toBeNull();
   });
 });
