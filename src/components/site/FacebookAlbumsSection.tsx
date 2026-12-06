@@ -19,7 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PhotoGrid, type PhotoGridItem } from "@/components/site/PhotoGrid";
 import { btnOutline, btnPrimary, container } from "@/components/site/ui";
-import { FACEBOOK_CONFIG } from "@/config/facebook.config";
+import { FACEBOOK_CONFIG, isValidSociableKitUrl } from "@/config/facebook.config";
 import {
   useFacebookAlbumPhotos,
   useFacebookAlbums,
@@ -298,9 +298,62 @@ export function FacebookAlbumsSection({
   staticPhotos,
   selectedAlbumId,
   onSelectAlbum,
-}: FacebookAlbumsSectionProps) {
-  const { albums, isLoading, isFallback } = useFacebookAlbums();
+  embedUrlOverride,
+}: FacebookAlbumsSectionProps & { embedUrlOverride?: string }) {
+  const configuredEmbedUrl =
+    embedUrlOverride ??
+    (FACEBOOK_CONFIG.provider === "sociablekit" ? FACEBOOK_CONFIG.sociablekitEmbedUrl : "");
+  const hasSociableKit = Boolean(configuredEmbedUrl && isValidSociableKitUrl(configuredEmbedUrl));
+
+  const { albums, isLoading, isFallback } = useFacebookAlbums(!hasSociableKit);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  if (hasSociableKit) {
+    return (
+      <section className={`${container} pb-20`}>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-5xl sm:text-6xl">Galería</h2>
+          <Link
+            to="/galeria"
+            className="text-sm font-bold uppercase text-orange-light hover:underline"
+          >
+            Ver más fotos del club →
+          </Link>
+        </div>
+
+        <div className="overflow-hidden rounded-[20px] border border-border bg-navy">
+          <iframe
+            src={configuredEmbedUrl}
+            title="Álbumes de fotos de Facebook del Club Deportivo Gedeones"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="h-[620px] w-full border-0 sm:h-[680px]"
+          />
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center gap-5">
+          <a
+            href={FACEBOOK_CONFIG.albumsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={btnPrimary}
+          >
+            Ver todos los álbumes en Facebook
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
+          <a
+            href={FACEBOOK_CONFIG.pageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 text-xs font-bold uppercase tracking-wider text-mist transition-colors hover:text-orange-light focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            Síguenos en Facebook
+            <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
+      </section>
+    );
+  }
 
   const activeAlbum =
     selectedAlbumId && !isFallback

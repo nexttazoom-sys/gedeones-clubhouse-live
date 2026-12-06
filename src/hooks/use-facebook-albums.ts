@@ -12,7 +12,7 @@ import type {
 
 const REFRESH_MS = FACEBOOK_CONFIG.refreshMinutes * 60 * 1000;
 
-export function useFacebookAlbums(): {
+export function useFacebookAlbums(enabled = true): {
   albums: FacebookAlbum[];
   isLoading: boolean;
   isFallback: boolean;
@@ -22,6 +22,7 @@ export function useFacebookAlbums(): {
   const query = useQuery({
     queryKey: ["facebook-albums", FACEBOOK_CONFIG.pageId, FACEBOOK_CONFIG.albumsCount],
     queryFn: () => fetchAlbums({ data: { limit: FACEBOOK_CONFIG.albumsCount } }),
+    enabled,
     staleTime: REFRESH_MS,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,

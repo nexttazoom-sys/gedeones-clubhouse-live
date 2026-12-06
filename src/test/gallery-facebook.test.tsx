@@ -303,4 +303,21 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
     fireEvent.click(cardHeading.closest("button")!);
     expect(onSelectAlbum).toHaveBeenCalledWith("900001");
   });
+
+  it("renderiza el widget de SociableKIT cuando se configura una URL válida", () => {
+    const { container } = renderWithQuery(
+      <FacebookAlbumsSection
+        staticPhotos={[]}
+        onSelectAlbum={vi.fn()}
+        embedUrlOverride="https://widgets.sociablekit.com/facebook-photo-albums/iframe/123456"
+      />,
+    );
+
+    const iframe = container.querySelector("iframe");
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute("src")).toBe(
+      "https://widgets.sociablekit.com/facebook-photo-albums/iframe/123456",
+    );
+    expect(container.innerHTML).toContain("Ver todos los álbumes en Facebook");
+  });
 });
