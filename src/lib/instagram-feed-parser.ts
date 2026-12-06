@@ -39,16 +39,6 @@ export interface MetaProfilePayload {
   profile_picture_url?: string | undefined;
 }
 
-export function buildInstagramEmbedUrl(permalink: string): string | null {
-  const match = permalink
-    .trim()
-    .match(/^https:\/\/(?:www\.)?instagram\.com\/(reel|p|tv)\/([A-Za-z0-9_-]{4,64})\/?(?:\?.*)?$/i);
-  if (!match) return null;
-  const [, kind, shortcode] = match;
-  if (!kind || !shortcode) return null;
-  return `https://www.instagram.com/${kind.toLowerCase()}/${shortcode}/embed/`;
-}
-
 export function sanitizeIncludeTypes(input?: readonly string[]): InstagramPostKind[] {
   if (!input || input.length === 0) return ["reel", "carousel"];
   const valid: InstagramPostKind[] = [];
@@ -170,23 +160,23 @@ export function normalizeMetaFeed(
 }
 
 type BeholdChild = {
-  mediaType?: string | null;
-  mediaUrl?: string | null;
-  thumbnailUrl?: string | null;
-  sizes?: { large?: { mediaUrl?: string | null }; medium?: { mediaUrl?: string | null } };
+  mediaType?: string;
+  mediaUrl?: string;
+  thumbnailUrl?: string;
+  sizes?: { large?: { mediaUrl?: string }; medium?: { mediaUrl?: string } };
 };
 
 type BeholdItem = {
   id?: string;
-  caption?: string | null;
-  prunedCaption?: string | null;
-  mediaType?: string | null;
+  caption?: string;
+  prunedCaption?: string;
+  mediaType?: string;
   isReel?: boolean;
-  mediaUrl?: string | null;
-  thumbnailUrl?: string | null;
+  mediaUrl?: string;
+  thumbnailUrl?: string;
   permalink?: string;
   timestamp?: string;
-  sizes?: { large?: { mediaUrl?: string | null }; medium?: { mediaUrl?: string | null } };
+  sizes?: { large?: { mediaUrl?: string }; medium?: { mediaUrl?: string } };
   children?: BeholdChild[];
 };
 
@@ -236,20 +226,15 @@ export function normalizeBeholdFeed(
     if (item.isReel || item.mediaType === "VIDEO") {
       if (!cover) continue;
       if (!allowed.has("reel")) continue;
-      const cleanVideoUrl =
-        typeof item.mediaUrl === "string" && item.mediaUrl.startsWith("https://")
-          ? item.mediaUrl
-          : undefined;
-      const post: InstagramPost = {
+      posts.push({
         id: item.id,
         kind: "reel",
         caption,
         permalink: item.permalink,
         timestamp: item.timestamp,
         thumbnail: cover,
-      };
-      if (cleanVideoUrl) post.videoUrl = cleanVideoUrl;
-      posts.push(post);
+        videoUrl: item.mediaUrl,
+      });
       continue;
     }
 
@@ -258,29 +243,17 @@ export function normalizeBeholdFeed(
       const slides: InstagramSlide[] = (item.children ?? [])
         .map((child): InstagramSlide | null => {
           const isVideo = child.mediaType === "VIDEO";
-          const slideThumb =
-            child.sizes?.large?.mediaUrl ??
-            child.sizes?.medium?.mediaUrl ??
-            child.thumbnailUrl ??
-            undefined;
-          const cleanMediaUrl =
-            typeof child.mediaUrl === "string" && child.mediaUrl.startsWith("https://")
-              ? child.mediaUrl
-              : undefined;
-          if (isVideo && !cleanMediaUrl) {
-            if (!slideThumb) return null;
-            return { type: "image", url: slideThumb, thumbnail: slideThumb };
-          }
           const url = isVideo
-            ? cleanMediaUrl
-            : (child.sizes?.large?.mediaUrl ?? child.sizes?.medium?.mediaUrl ?? cleanMediaUrl);
+            ? child.mediaUrl
+            : (child.sizes?.large?.mediaUrl ?? child.sizes?.medium?.mediaUrl ?? child.mediaUrl);
           if (!url) return null;
-          const slide: InstagramSlide = {
+          const slideThumb =
+            child.sizes?.large?.mediaUrl ?? child.sizes?.medium?.mediaUrl ?? child.thumbnailUrl;
+          return {
             type: isVideo ? "video" : "image",
             url,
+            thumbnail: slideThumb,
           };
-          if (slideThumb) slide.thumbnail = slideThumb;
-          return slide;
         })
         .filter((s): s is InstagramSlide => s !== null);
       const thumb = cover ?? slides[0]?.thumbnail ?? slides[0]?.url;
