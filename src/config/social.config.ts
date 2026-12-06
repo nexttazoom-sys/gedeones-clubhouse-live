@@ -1,3 +1,4 @@
+import { AUTO_REFRESH_MINUTES } from "@/config/autoRefresh.config";
 import { CONTACT } from "@/config/site";
 import type { InstagramPostKind } from "@/types/social";
 
@@ -12,7 +13,7 @@ export const SOCIAL_CONFIG = {
   galleryInitialCount: 9, // /galeria: publicaciones visibles bajo la destacada (mínimo 9)
   galleryStep: 6, // /galeria: cuántas más se cargan con "Ver más"
   galleryMaxItems: 25, // tope que entrega la API en una sola petición
-  refreshMinutes: 30,
+  refreshMinutes: AUTO_REFRESH_MINUTES,
   newBadgeDays: 7,
   // Proveedor del feed: "meta" (oficial, requiere backend) o "behold" (servicio externo, no requiere backend).
   provider: "behold" as "meta" | "behold",

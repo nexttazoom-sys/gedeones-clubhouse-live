@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { resolveServerCacheTtlMs } from "@/config/autoRefresh.config";
 import { FACEBOOK_CONFIG } from "@/config/facebook.config";
 import {
   clampAlbumsLimit,
@@ -17,17 +18,22 @@ import {
 } from "./facebook-albums-parser";
 
 const GRAPH_BASE = "https://graph.facebook.com";
-const CACHE_TTL_MS = FACEBOOK_CONFIG.refreshMinutes * 60 * 1000;
+
+function getCacheTtlMs(): number {
+  return resolveServerCacheTtlMs(process.env["CACHE_TTL_SECONDS"]);
+}
 
 type AlbumsCache = {
   allValidAlbums: FacebookAlbum[];
   validAlbumIds: Set<string>;
+  fetchedAt: string;
   expiresAt: number;
 };
 
 type PhotosCacheEntry = {
   photos: FacebookAlbumPhoto[];
   nextCursor: string | null;
+  fetchedAt: string;
   expiresAt: number;
 };
 
@@ -98,10 +104,12 @@ async function fetchAlbumsDirectly(
     }
 
     const allValidAlbums = normalizeFacebookAlbums(Array.isArray(body.data) ? body.data : [], 12);
+    const now = Date.now();
     const entry: AlbumsCache = {
       allValidAlbums,
       validAlbumIds: new Set(allValidAlbums.map((a) => a.id)),
-      expiresAt: Date.now() + CACHE_TTL_MS,
+      fetchedAt: new Date(now).toISOString(),
+      expiresAt: now + getCacheTtlMs(),
     };
     albumsCache = entry;
     return { ok: true, entry };
@@ -121,34 +129,44 @@ export const getFacebookAlbums = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => albumsInputSchema.parse(input))
   .handler(async ({ data }): Promise<FacebookAlbumsResponse> => {
     const limit = clampAlbumsLimit(data?.limit, FACEBOOK_CONFIG.albumsCount);
+    const nowIso = new Date().toISOString();
     const secrets = getFacebookSecrets();
 
     if (secrets) {
       if (albumsCache && albumsCache.expiresAt > Date.now()) {
-        return { configured: true, albums: albumsCache.allValidAlbums.slice(0, limit) };
+        return {
+          configured: true,
+          albums: albumsCache.allValidAlbums.slice(0, limit),
+          fetchedAt: albumsCache.fetchedAt,
+        };
       }
       const fetched = await fetchAlbumsDirectly(secrets.pageId, secrets.token);
       if (fetched.ok) {
-        return { configured: true, albums: fetched.entry.allValidAlbums.slice(0, limit) };
+        return {
+          configured: true,
+          albums: fetched.entry.allValidAlbums.slice(0, limit),
+          fetchedAt: fetched.entry.fetchedAt,
+        };
       }
       if (albumsCache) {
         return {
           configured: true,
           stale: true,
           albums: albumsCache.allValidAlbums.slice(0, limit),
+          fetchedAt: albumsCache.fetchedAt,
         };
       }
       return fetched.tokenError
-        ? { configured: true, tokenError: true, albums: [] }
-        : { configured: true, error: true, albums: [] };
+        ? { configured: true, tokenError: true, albums: [], fetchedAt: nowIso }
+        : { configured: true, error: true, albums: [], fetchedAt: nowIso };
     }
 
     // Fallback: consultar la Edge Function `facebook-albums` si el token está cargado en Supabase Edge Secrets
     const params = new URLSearchParams({ mode: "albums", limit: String(limit) });
     const fromEdge = await fetchEdgeFunction<FacebookAlbumsResponse>(params);
-    if (fromEdge) return fromEdge;
+    if (fromEdge) return { ...fromEdge, fetchedAt: fromEdge.fetchedAt ?? nowIso };
 
-    return { configured: false, albums: [] };
+    return { configured: false, albums: [], fetchedAt: nowIso };
   });
 
 const photosInputSchema = z.object({
@@ -188,7 +206,12 @@ export const getFacebookAlbumPhotos = createServerFn({ method: "GET" })
       const cacheKey = `${albumId}:${after}`;
       const cached = photosCache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) {
-        return { configured: true, photos: cached.photos, nextCursor: cached.nextCursor };
+        return {
+          configured: true,
+          photos: cached.photos,
+          nextCursor: cached.nextCursor,
+          fetchedAt: cached.fetchedAt,
+        };
       }
 
       const fields = "id,name,created_time,images,width,height";
@@ -224,12 +247,15 @@ export const getFacebookAlbumPhotos = createServerFn({ method: "GET" })
         const photos = normalizeFacebookPhotos(Array.isArray(body.data) ? body.data : []);
         const nextCursor =
           body.paging?.next && body.paging?.cursors?.after ? body.paging.cursors.after : null;
+        const now = Date.now();
+        const fetchedAt = new Date(now).toISOString();
         photosCache.set(cacheKey, {
           photos,
           nextCursor,
-          expiresAt: Date.now() + CACHE_TTL_MS,
+          fetchedAt,
+          expiresAt: now + getCacheTtlMs(),
         });
-        return { configured: true, photos, nextCursor };
+        return { configured: true, photos, nextCursor, fetchedAt };
       } catch {
         if (cached) {
           return {

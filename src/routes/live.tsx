@@ -13,6 +13,7 @@ import {
 import { LIVE_CONFIG } from "@/config/live.config";
 import { CONTACT } from "@/config/site";
 import { useLiveVideos } from "@/hooks/use-live-videos";
+import { usePinnedItem } from "@/hooks/use-pinned-item";
 import {
   LIVE_FILTER_OPTIONS,
   type LiveFeedVideo,
@@ -80,10 +81,7 @@ function LivePage() {
   const visibleVideos = filteredRest.slice(0, visibleCount);
   const hasMore = visibleCount < filteredRest.length;
 
-  const activeVideo: LiveFeedVideo | null = useMemo(() => {
-    if (!v) return null;
-    return all.find((item) => item.id === v) ?? null;
-  }, [all, v]);
+  const activeVideo: LiveFeedVideo | null = usePinnedItem(v, all);
 
   const openVideo = (video: LiveFeedVideo) => {
     navigate({

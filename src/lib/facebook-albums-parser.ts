@@ -20,6 +20,7 @@ export type FacebookAlbumPhoto = {
 export type FacebookAlbumsResponse = {
   configured: boolean;
   albums: FacebookAlbum[];
+  fetchedAt?: string;
   stale?: boolean;
   error?: boolean;
   tokenError?: boolean;
@@ -29,6 +30,7 @@ export type FacebookAlbumPhotosResponse = {
   configured: boolean;
   photos: FacebookAlbumPhoto[];
   nextCursor: string | null;
+  fetchedAt?: string;
   stale?: boolean;
   error?: boolean;
   tokenError?: boolean;

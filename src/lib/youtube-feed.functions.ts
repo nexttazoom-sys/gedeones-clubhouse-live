@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { resolveServerCacheTtlMs } from "@/config/autoRefresh.config";
 import { LIVE_CONFIG } from "@/config/live.config";
 import {
   cleanVideoTitle,
@@ -11,7 +12,9 @@ import {
   type LiveFeedVideo,
 } from "@/lib/youtube-feed-parser";
 
-const CACHE_TTL_MS = LIVE_CONFIG.refreshMinutes * 60 * 1000;
+function getCacheTtlMs(): number {
+  return resolveServerCacheTtlMs(process.env["CACHE_TTL_SECONDS"]);
+}
 
 const feedInputSchema = z
   .object({
@@ -153,7 +156,7 @@ export const getYouTubeFeed = createServerFn({ method: "GET" })
         stale: false,
       };
 
-      cachedResponse = { data: payload, expiresAt: now + CACHE_TTL_MS };
+      cachedResponse = { data: payload, expiresAt: now + getCacheTtlMs() };
 
       return {
         ...payload,

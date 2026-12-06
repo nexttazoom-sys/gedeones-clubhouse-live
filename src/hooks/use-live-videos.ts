@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { AUTO_REFRESH_MS, AUTO_REFRESH_STALE_MS } from "@/config/autoRefresh.config";
 import { LIVE_CONFIG } from "@/config/live.config";
 import { FALLBACK_LIVE_VIDEOS } from "@/data/live-videos";
 import { getYouTubeFeed } from "@/lib/youtube-feed.functions";
@@ -24,21 +25,23 @@ function mergeKnownMetadata(videos: LiveFeedVideo[]): LiveFeedVideo[] {
 }
 
 export function useLiveVideos() {
-  const refreshMs = LIVE_CONFIG.refreshMinutes * 60 * 1000;
-
   const query = useQuery({
     queryKey: ["gedeones-live-videos", LIVE_CONFIG.maxVideos],
     queryFn: async () => {
-      try {
-        return await getYouTubeFeed({ data: { limit: LIVE_CONFIG.maxVideos } });
-      } catch {
-        return null;
+      const res = await getYouTubeFeed({ data: { limit: LIVE_CONFIG.maxVideos } });
+      if (res.stale && res.videos.length === 0) {
+        throw new Error("YouTube feed error");
       }
+      return res;
     },
-    staleTime: refreshMs,
-    refetchInterval: refreshMs,
+    staleTime: AUTO_REFRESH_STALE_MS,
+    refetchInterval: AUTO_REFRESH_MS,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    placeholderData: keepPreviousData,
     retry: 1,
+    retryDelay: 1500,
   });
 
   const resolved = useMemo(() => {

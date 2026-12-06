@@ -1,16 +1,24 @@
 const GRAPH_BASE = "https://graph.instagram.com";
 const GRAPH_VERSION = "v21.0";
 const MAX_LIMIT = 25;
-const CACHE_TTL_MS = 30 * 60 * 1000;
+const DEFAULT_CACHE_TTL_SECONDS = 240;
 const REFRESH_THRESHOLD_MS = 30 * 24 * 60 * 60 * 1000;
+
+function getCacheTtlMs(): number {
+  const raw = Number(Deno.env.get("CACHE_TTL_SECONDS"));
+  const seconds =
+    Number.isFinite(raw) && raw >= 10 && raw <= 3600 ? Math.trunc(raw) : DEFAULT_CACHE_TTL_SECONDS;
+  return seconds * 1000;
+}
 
 const ALLOWED_TYPES = new Set(["reel", "carousel", "image"]);
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-cache, no-store, must-revalidate",
 };
 
 type PostKind = "reel" | "carousel" | "image";
@@ -284,12 +292,41 @@ Deno.serve(async (req: Request) => {
   }
 
   const url = new URL(req.url);
+  const now = Date.now();
+
+  // Renovación programada semanal (pg_cron): POST con cabecera x-cron-secret
+  if (req.method === "POST" && url.searchParams.get("action") === "refresh-token") {
+    const expectedSecret = (Deno.env.get("CRON_SECRET") ?? "").trim();
+    const receivedSecret = (req.headers.get("x-cron-secret") ?? "").trim();
+    if (!expectedSecret || receivedSecret !== expectedSecret) {
+      return new Response(JSON.stringify({ ok: false, error: "No autorizado" }), {
+        status: 401,
+        headers: CORS_HEADERS,
+      });
+    }
+    const storedToken = await loadActiveToken();
+    if (!storedToken) {
+      return new Response(
+        JSON.stringify({ ok: true, refreshed: false, reason: "no_token_configured" }),
+        { status: 200, headers: CORS_HEADERS },
+      );
+    }
+    const updated = await maybeRefreshToken(storedToken);
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        refreshed: updated.refreshedAt !== storedToken.refreshedAt,
+        checkedAt: new Date(now).toISOString(),
+      }),
+      { status: 200, headers: CORS_HEADERS },
+    );
+  }
+
   const rawLimit = Number(url.searchParams.get("limit") ?? MAX_LIMIT);
   const limit = Number.isInteger(rawLimit)
     ? Math.min(Math.max(rawLimit, 1), MAX_LIMIT)
     : MAX_LIMIT;
   const types = sanitizeTypes(url.searchParams.get("includeTypes"));
-  const now = Date.now();
 
   if (cachedFeed && now < cachedFeed.expiresAt) {
     return respond(cachedFeed, types, limit, false);
@@ -360,7 +397,7 @@ Deno.serve(async (req: Request) => {
       profile,
       allPosts,
       fetchedAt: new Date(now).toISOString(),
-      expiresAt: now + CACHE_TTL_MS,
+      expiresAt: now + getCacheTtlMs(),
     };
 
     return respond(cachedFeed, types, limit, false);

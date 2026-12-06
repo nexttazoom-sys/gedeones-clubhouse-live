@@ -29,6 +29,7 @@ import { btnOutline, btnPrimary, container, eyebrow } from "@/components/site/ui
 import { PHOTOS } from "@/config/site";
 import { SOCIAL_CONFIG } from "@/config/social.config";
 import { useInstagramFeed } from "@/hooks/use-instagram-feed";
+import { usePinnedItem } from "@/hooks/use-pinned-item";
 import {
   INSTAGRAM_FILTER_OPTIONS,
   buildPostAlt,
@@ -302,7 +303,9 @@ function ReelPlayer({ post }: { post: InstagramPost }) {
   useEffect(() => {
     setFailed(!post.videoUrl);
     setMuted(false);
-  }, [post.id, post.videoUrl]);
+    // Solo reinicia cuando cambia de publicación, no si cambia la referencia tras un refresco.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post.id]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -831,10 +834,7 @@ export function HomeMomentosSection({
   });
   const [mobileSlide, setMobileSlide] = useState(0);
 
-  const activePost = useMemo(() => {
-    if (!momentoId) return null;
-    return posts.find((p) => p.id === momentoId) ?? null;
-  }, [momentoId, posts]);
+  const activePost = usePinnedItem(momentoId, posts);
 
   return (
     <section className={`${container} py-16 md:py-24`}>
@@ -1000,10 +1000,11 @@ export function GalleryInstagramPortal({
   const visibleGridPosts = gridPosts.slice(0, visibleCount);
   const hasMore = visibleCount < gridPosts.length;
 
-  const activePost = useMemo(() => {
-    if (!momentoId) return null;
-    return filteredPosts.find((p) => p.id === momentoId) ?? posts.find((p) => p.id === momentoId) ?? null;
-  }, [momentoId, filteredPosts, posts]);
+  const combinedPosts = useMemo(
+    () => (filteredPosts.length === posts.length ? filteredPosts : [...filteredPosts, ...posts]),
+    [filteredPosts, posts],
+  );
+  const activePost = usePinnedItem(momentoId, combinedPosts);
 
   return (
     <section className={`${container} pt-36 pb-16 md:pt-44 md:pb-24`}>

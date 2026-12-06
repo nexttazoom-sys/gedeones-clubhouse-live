@@ -1,5 +1,6 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { AUTO_REFRESH_MS, AUTO_REFRESH_STALE_MS } from "@/config/autoRefresh.config";
 import { FACEBOOK_CONFIG } from "@/config/facebook.config";
 import {
   getFacebookAlbumPhotos,
@@ -10,38 +11,49 @@ import type {
   FacebookAlbumPhoto,
 } from "@/lib/facebook-albums-parser";
 
-const REFRESH_MS = FACEBOOK_CONFIG.refreshMinutes * 60 * 1000;
-
 export function useFacebookAlbums(enabled = true): {
   albums: FacebookAlbum[];
   isLoading: boolean;
   isFallback: boolean;
+  fetchedAt: string | null;
 } {
   const fetchAlbums = useServerFn(getFacebookAlbums);
 
   const query = useQuery({
     queryKey: ["facebook-albums", FACEBOOK_CONFIG.pageId, FACEBOOK_CONFIG.albumsCount],
-    queryFn: () => fetchAlbums({ data: { limit: FACEBOOK_CONFIG.albumsCount } }),
+    queryFn: async () => {
+      const res = await fetchAlbums({ data: { limit: FACEBOOK_CONFIG.albumsCount } });
+      if (res.error && res.albums.length === 0) {
+        throw new Error("Facebook albums error");
+      }
+      return res;
+    },
     enabled,
-    staleTime: REFRESH_MS,
-    refetchInterval: REFRESH_MS,
+    staleTime: AUTO_REFRESH_STALE_MS,
+    refetchInterval: AUTO_REFRESH_MS,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
-    retry: 0,
+    refetchOnReconnect: true,
+    placeholderData: keepPreviousData,
+    retry: 1,
+    retryDelay: 1500,
   });
 
   const albums = query.data?.albums ?? [];
   const isFallback =
     !query.isLoading &&
-    (query.isError ||
-      !query.data?.configured ||
-      Boolean(query.data?.tokenError) ||
-      Boolean(query.data?.error) ||
-      albums.length === 0);
+    (albums.length === 0 &&
+      (query.isError ||
+        !query.data?.configured ||
+        Boolean(query.data?.tokenError) ||
+        Boolean(query.data?.error) ||
+        albums.length === 0));
 
   return {
     albums,
     isLoading: query.isLoading,
     isFallback,
+    fetchedAt: query.data?.fetchedAt ?? null,
   };
 }
 
@@ -59,8 +71,12 @@ export function useFacebookAlbumPhotos(albumId: string | null) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: Boolean(albumId),
-    staleTime: REFRESH_MS,
-    retry: 0,
+    staleTime: AUTO_REFRESH_STALE_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: true,
+    placeholderData: keepPreviousData,
+    retry: 1,
+    retryDelay: 1500,
   });
 
   const photos: FacebookAlbumPhoto[] =

@@ -24,6 +24,7 @@ import {
   useFacebookAlbumPhotos,
   useFacebookAlbums,
 } from "@/hooks/use-facebook-albums";
+import { usePinnedItem } from "@/hooks/use-pinned-item";
 import {
   formatAlbumDateEsCL,
   isRecentAlbum,
@@ -310,6 +311,10 @@ export function FacebookAlbumsSection({
 
   const { albums, isLoading, isFallback } = useFacebookAlbums(!hasSociableKit);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const activeAlbum = usePinnedItem(
+    hasSociableKit || isFallback ? undefined : selectedAlbumId,
+    albums,
+  );
 
   if (hasSociableKit) {
     return (
@@ -357,11 +362,6 @@ export function FacebookAlbumsSection({
       </section>
     );
   }
-
-  const activeAlbum =
-    selectedAlbumId && !isFallback
-      ? albums.find((a) => a.id === selectedAlbumId) ?? null
-      : null;
 
   const handleCloseModal = () => {
     onSelectAlbum(undefined);

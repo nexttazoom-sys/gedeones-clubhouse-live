@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { AUTO_REFRESH_MS, AUTO_REFRESH_STALE_MS } from "@/config/autoRefresh.config";
 import { SOCIAL_CONFIG } from "@/config/social.config";
 import { getInstagramFeed } from "@/lib/instagram-feed.functions";
 import { clampInstagramLimit, normalizeBeholdFeed } from "@/lib/instagram-feed-parser";
@@ -20,50 +21,35 @@ async function fetchConfiguredInstagramFeed(): Promise<InstagramFeedResponse> {
       };
     }
 
-    try {
-      const res = await fetch(feedUrl);
-      if (!res.ok) throw new Error(`Behold HTTP ${res.status}`);
-      const json: unknown = await res.json();
-      const { profile, posts } = normalizeBeholdFeed(
-        json,
-        SOCIAL_CONFIG.includeTypes,
-        SOCIAL_CONFIG.galleryMaxItems,
-      );
-      return {
-        configured: true,
-        profile,
-        posts,
-        fetchedAt: nowIso,
-        stale: false,
-      };
-    } catch {
-      return {
-        configured: true,
-        error: true,
-        profile: null,
-        posts: [],
-        fetchedAt: nowIso,
-        stale: true,
-      };
-    }
-  }
-
-  try {
-    return await getInstagramFeed({
-      data: {
-        limit: SOCIAL_CONFIG.galleryMaxItems,
-        includeTypes: SOCIAL_CONFIG.includeTypes,
-      },
-    });
-  } catch {
+    const res = await fetch(feedUrl, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Behold HTTP ${res.status}`);
+    const json: unknown = await res.json();
+    const { profile, posts } = normalizeBeholdFeed(
+      json,
+      SOCIAL_CONFIG.includeTypes,
+      SOCIAL_CONFIG.galleryMaxItems,
+    );
     return {
-      configured: false,
-      profile: null,
-      posts: [],
+      configured: true,
+      profile,
+      posts,
       fetchedAt: nowIso,
-      stale: true,
+      stale: false,
     };
   }
+
+  const response = await getInstagramFeed({
+    data: {
+      limit: SOCIAL_CONFIG.galleryMaxItems,
+      includeTypes: SOCIAL_CONFIG.includeTypes,
+    },
+  });
+
+  if (response.error && response.posts.length === 0) {
+    throw new Error("Instagram feed error");
+  }
+
+  return response;
 }
 
 /**
@@ -75,7 +61,6 @@ export function useInstagramFeed(options?: { limit?: number }) {
     options?.limit ?? SOCIAL_CONFIG.maxItems,
     SOCIAL_CONFIG.galleryMaxItems,
   );
-  const refreshMs = SOCIAL_CONFIG.refreshMinutes * 60 * 1000;
 
   const query = useQuery({
     queryKey: [
@@ -85,10 +70,14 @@ export function useInstagramFeed(options?: { limit?: number }) {
       SOCIAL_CONFIG.includeTypes.join(","),
     ],
     queryFn: fetchConfiguredInstagramFeed,
-    staleTime: refreshMs,
-    refetchInterval: refreshMs,
+    staleTime: AUTO_REFRESH_STALE_MS,
+    refetchInterval: AUTO_REFRESH_MS,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    placeholderData: keepPreviousData,
     retry: 1,
+    retryDelay: 1500,
   });
 
   const resolved = useMemo(() => {
@@ -100,6 +89,7 @@ export function useInstagramFeed(options?: { limit?: number }) {
       allPosts,
       profile: query.data?.profile ?? null,
       configured: query.data?.configured ?? false,
+      fetchedAt: query.data?.fetchedAt ?? null,
       isFallback,
     };
   }, [query.data, query.isLoading, limit]);

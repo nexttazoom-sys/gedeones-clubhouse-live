@@ -3,7 +3,14 @@ const GRAPH_VERSION = "v27.0";
 const DEFAULT_PAGE_ID = "100057615362219";
 const DEFAULT_LIMIT = 4;
 const PHOTOS_PER_PAGE = 24;
-const CACHE_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_CACHE_TTL_SECONDS = 240;
+
+function getCacheTtlMs(): number {
+  const raw = Number(Deno.env.get("CACHE_TTL_SECONDS"));
+  const seconds =
+    Number.isFinite(raw) && raw >= 10 && raw <= 3600 ? Math.trunc(raw) : DEFAULT_CACHE_TTL_SECONDS;
+  return seconds * 1000;
+}
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://gedeones-clubhouse-live.lovable.app",
@@ -75,12 +82,14 @@ type PhotoItem = {
 type AlbumsCacheEntry = {
   allValidAlbums: AlbumItem[];
   validAlbumIds: Set<string>;
+  fetchedAt: string;
   expiresAt: number;
 };
 
 type PhotosCacheEntry = {
   photos: PhotoItem[];
   nextCursor: string | null;
+  fetchedAt: string;
   expiresAt: number;
 };
 
@@ -102,7 +111,7 @@ function corsHeadersFor(req: Request): Record<string, string> {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "public, max-age=60",
+    "Cache-Control": "no-cache, no-store, must-revalidate",
     Vary: "Origin",
   };
   if (origin && allowed.has(origin)) {
@@ -226,10 +235,12 @@ async function fetchAlbumsFromGraph(pageId: string, token: string): Promise<{
     }
 
     const allValidAlbums = normalizeAlbums(Array.isArray(body.data) ? body.data : []);
+    const now = Date.now();
     const entry: AlbumsCacheEntry = {
       allValidAlbums,
       validAlbumIds: new Set(allValidAlbums.map((a) => a.id)),
-      expiresAt: Date.now() + CACHE_TTL_MS,
+      fetchedAt: new Date(now).toISOString(),
+      expiresAt: now + getCacheTtlMs(),
     };
     albumsCache = entry;
     return { ok: true, entry };
@@ -251,7 +262,7 @@ Deno.serve(async (req: Request) => {
   const token = (Deno.env.get("FACEBOOK_PAGE_ACCESS_TOKEN") ?? "").trim();
 
   if (!token || !NUMERIC_ID_REGEX.test(pageId)) {
-    return jsonResponse(req, { configured: false, albums: [] }, 200);
+    return jsonResponse(req, { configured: false, albums: [], fetchedAt: new Date().toISOString() }, 200);
   }
 
   const url = new URL(req.url);
@@ -292,6 +303,7 @@ Deno.serve(async (req: Request) => {
         configured: true,
         photos: cachedPhotos.photos,
         nextCursor: cachedPhotos.nextCursor,
+        fetchedAt: cachedPhotos.fetchedAt,
       });
     }
 
@@ -331,13 +343,16 @@ Deno.serve(async (req: Request) => {
 
       const photos = normalizePhotos(Array.isArray(body.data) ? body.data : []);
       const nextCursor = body.paging?.next && body.paging?.cursors?.after ? body.paging.cursors.after : null;
+      const now = Date.now();
+      const fetchedAt = new Date(now).toISOString();
       photosCache.set(cacheKey, {
         photos,
         nextCursor,
-        expiresAt: Date.now() + CACHE_TTL_MS,
+        fetchedAt,
+        expiresAt: now + getCacheTtlMs(),
       });
 
-      return jsonResponse(req, { configured: true, photos, nextCursor });
+      return jsonResponse(req, { configured: true, photos, nextCursor, fetchedAt });
     } catch {
       if (cachedPhotos) {
         return jsonResponse(req, {
@@ -353,10 +368,12 @@ Deno.serve(async (req: Request) => {
 
   // Modo albums (por defecto)
   const limit = clampLimit(url.searchParams.get("limit"));
+  const nowIso = new Date().toISOString();
   if (albumsCache && albumsCache.expiresAt > Date.now()) {
     return jsonResponse(req, {
       configured: true,
       albums: albumsCache.allValidAlbums.slice(0, limit),
+      fetchedAt: albumsCache.fetchedAt,
     });
   }
 
@@ -365,6 +382,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(req, {
       configured: true,
       albums: fetched.entry.allValidAlbums.slice(0, limit),
+      fetchedAt: fetched.entry.fetchedAt,
     });
   }
 
@@ -373,11 +391,12 @@ Deno.serve(async (req: Request) => {
       configured: true,
       stale: true,
       albums: albumsCache.allValidAlbums.slice(0, limit),
+      fetchedAt: albumsCache.fetchedAt,
     });
   }
 
   if (fetched.tokenError) {
-    return jsonResponse(req, { configured: true, tokenError: true, albums: [] }, 200);
+    return jsonResponse(req, { configured: true, tokenError: true, albums: [], fetchedAt: nowIso }, 200);
   }
-  return jsonResponse(req, { configured: true, error: true, albums: [] }, 200);
+  return jsonResponse(req, { configured: true, error: true, albums: [], fetchedAt: nowIso }, 200);
 });

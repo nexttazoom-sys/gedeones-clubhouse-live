@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { resolveServerCacheTtlMs } from "@/config/autoRefresh.config";
 import { SOCIAL_CONFIG } from "@/config/social.config";
 import {
   clampInstagramLimit,
@@ -13,8 +14,11 @@ import type { InstagramFeedResponse, InstagramPost, InstagramProfile } from "@/t
 
 const GRAPH_BASE = "https://graph.instagram.com";
 const GRAPH_VERSION = "v21.0";
-const CACHE_TTL_MS = SOCIAL_CONFIG.refreshMinutes * 60 * 1000;
 const REFRESH_THRESHOLD_MS = 30 * 24 * 60 * 60 * 1000;
+
+function getCacheTtlMs(): number {
+  return resolveServerCacheTtlMs(process.env["CACHE_TTL_SECONDS"]);
+}
 
 const inputSchema = z
   .object({
@@ -296,7 +300,7 @@ export const getInstagramFeed = createServerFn({ method: "GET" })
         profile,
         allPosts,
         fetchedAt,
-        expiresAt: now + CACHE_TTL_MS,
+        expiresAt: now + getCacheTtlMs(),
       };
 
       return sliceCachedFeed(cachedFeed, includeTypes, limit, false);

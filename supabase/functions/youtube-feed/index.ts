@@ -1,13 +1,21 @@
 const CHANNEL_URL = "https://www.youtube.com/@academiagedeones";
 const DEFAULT_CHANNEL_ID = "UCcgT1OgA6BzaZC73Ols_Wig";
 const MAX_VIDEOS = 15;
-const CACHE_TTL_MS = 10 * 60 * 1000;
+const DEFAULT_CACHE_TTL_SECONDS = 240;
+
+function getCacheTtlMs(): number {
+  const raw = Number(Deno.env.get("CACHE_TTL_SECONDS"));
+  const seconds =
+    Number.isFinite(raw) && raw >= 10 && raw <= 3600 ? Math.trunc(raw) : DEFAULT_CACHE_TTL_SECONDS;
+  return seconds * 1000;
+}
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-cache, no-store, must-revalidate",
 };
 
 type LiveCategory = "futbol" | "basquet" | "general";
@@ -320,7 +328,7 @@ Deno.serve(async (req: Request) => {
       stale: false,
     };
 
-    cachedResponse = { data: payload, expiresAt: now + CACHE_TTL_MS };
+    cachedResponse = { data: payload, expiresAt: now + getCacheTtlMs() };
 
     return new Response(
       JSON.stringify({ ...payload, videos: payload.videos.slice(0, limit) }),
