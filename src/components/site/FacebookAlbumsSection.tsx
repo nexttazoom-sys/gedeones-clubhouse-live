@@ -301,8 +301,11 @@ export function FacebookAlbumsSection({
   embedUrlOverride,
 }: FacebookAlbumsSectionProps & { embedUrlOverride?: string }) {
   const configuredEmbedUrl =
-    embedUrlOverride ??
-    (FACEBOOK_CONFIG.provider === "sociablekit" ? FACEBOOK_CONFIG.sociablekitEmbedUrl : "");
+    embedUrlOverride !== undefined
+      ? embedUrlOverride
+      : FACEBOOK_CONFIG.provider === "sociablekit"
+        ? FACEBOOK_CONFIG.sociablekitEmbedUrl
+        : "";
   const hasSociableKit = Boolean(configuredEmbedUrl && isValidSociableKitUrl(configuredEmbedUrl));
 
   const { albums, isLoading, isFallback } = useFacebookAlbums(!hasSociableKit);
@@ -327,7 +330,7 @@ export function FacebookAlbumsSection({
             title="Álbumes de fotos de Facebook del Club Deportivo Gedeones"
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="h-[620px] w-full border-0 sm:h-[680px]"
+            className="h-[680px] w-full border-0 sm:h-[820px] lg:h-[900px]"
           />
         </div>
 

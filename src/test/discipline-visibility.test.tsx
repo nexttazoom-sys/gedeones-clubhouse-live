@@ -206,13 +206,12 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
     });
   });
 
-  it("/futbol oculta Entrenadores del DOM, mantiene Horarios de Fútbol y muestra Galería (respaldo sin token)", async () => {
+  it("/futbol oculta Entrenadores del DOM, mantiene Horarios de Fútbol y muestra álbumes de Facebook", () => {
     const searchSpy = vi.spyOn(FutbolRoute, "useSearch").mockReturnValue({});
     const navSpy = vi.spyOn(FutbolRoute, "useNavigate").mockReturnValue(vi.fn());
     try {
       const FutbolPage = FutbolRoute.options.component!;
-      const { container, findByText } = renderWithQuery(<FutbolPage />);
-      expect(await findByText("Fútbol Sub 12")).toBeTruthy();
+      const { container } = renderWithQuery(<FutbolPage />);
       const html = container.innerHTML;
 
       expect(html).toContain("Horarios de Fútbol");
@@ -222,7 +221,9 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
       expect(html).not.toContain("Director técnico");
       expect(html).not.toContain("Preparador de arqueros");
       expect(html).toContain("Galería");
-      expect(html).toContain("Ver todo →");
+      expect(container.querySelector("iframe")?.getAttribute("src")).toBe(
+        "https://widgets.sociablekit.com/facebook-photo-albums/iframe/25734069",
+      );
       expect(container.querySelector('a[href="/galeria"]')).not.toBeNull();
 
       // Verifica orden: Horarios -> Galería -> Inscripción

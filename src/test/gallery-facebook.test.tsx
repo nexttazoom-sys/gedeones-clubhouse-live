@@ -252,7 +252,11 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
     ];
 
     const { findByText, container } = renderWithQuery(
-      <FacebookAlbumsSection staticPhotos={staticPhotos} onSelectAlbum={vi.fn()} />,
+      <FacebookAlbumsSection
+        staticPhotos={staticPhotos}
+        onSelectAlbum={vi.fn()}
+        embedUrlOverride=""
+      />,
     );
 
     expect(await findByText("Fútbol Sub 12")).toBeTruthy();
@@ -292,7 +296,11 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
 
     const onSelectAlbum = vi.fn();
     const { findByText, container } = renderWithQuery(
-      <FacebookAlbumsSection staticPhotos={[]} onSelectAlbum={onSelectAlbum} />,
+      <FacebookAlbumsSection
+        staticPhotos={[]}
+        onSelectAlbum={onSelectAlbum}
+        embedUrlOverride=""
+      />,
     );
 
     const cardHeading = await findByText("Fecha 5 Liga Formativa");
@@ -304,19 +312,15 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
     expect(onSelectAlbum).toHaveBeenCalledWith("900001");
   });
 
-  it("renderiza el widget de SociableKIT cuando se configura una URL válida", () => {
+  it("renderiza el widget activo de SociableKIT (#25734069) configurado en facebook.config.ts", () => {
     const { container } = renderWithQuery(
-      <FacebookAlbumsSection
-        staticPhotos={[]}
-        onSelectAlbum={vi.fn()}
-        embedUrlOverride="https://widgets.sociablekit.com/facebook-photo-albums/iframe/123456"
-      />,
+      <FacebookAlbumsSection staticPhotos={[]} onSelectAlbum={vi.fn()} />,
     );
 
     const iframe = container.querySelector("iframe");
     expect(iframe).not.toBeNull();
     expect(iframe?.getAttribute("src")).toBe(
-      "https://widgets.sociablekit.com/facebook-photo-albums/iframe/123456",
+      "https://widgets.sociablekit.com/facebook-photo-albums/iframe/25734069",
     );
     expect(container.innerHTML).toContain("Ver todos los álbumes en Facebook");
   });
