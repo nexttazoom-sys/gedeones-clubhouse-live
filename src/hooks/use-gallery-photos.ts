@@ -8,19 +8,21 @@ import {
 
 export const GALLERY_QUERY_KEY = ["gallery-photos"] as const;
 
-export function usePublishedGalleryPhotos() {
+export function usePublishedGalleryPhotos(enabled = true) {
   const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: [...GALLERY_QUERY_KEY, "published"],
     queryFn: fetchPublishedGalleryPhotos,
+    enabled,
     staleTime: 25 * 1000,
-    refetchInterval: 60 * 1000,
-    refetchOnWindowFocus: true,
+    refetchInterval: enabled ? 60 * 1000 : false,
+    refetchOnWindowFocus: enabled,
     retry: 1,
   });
 
   useEffect(() => {
+    if (!enabled) return;
     if (typeof window === "undefined") return;
     if (query.data?.isSeedFallback) return;
 
@@ -38,7 +40,7 @@ export function usePublishedGalleryPhotos() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [queryClient, query.data?.isSeedFallback]);
+  }, [enabled, queryClient, query.data?.isSeedFallback]);
 
   return query;
 }

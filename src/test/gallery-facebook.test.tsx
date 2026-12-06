@@ -53,6 +53,7 @@ import {
   getFacebookAlbums,
 } from "@/lib/facebook-albums.functions";
 import { FacebookAlbumsSection } from "@/components/site/FacebookAlbumsSection";
+import { Route as GaleriaRoute } from "@/routes/galeria";
 
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({
@@ -323,5 +324,22 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
       "https://widgets.sociablekit.com/facebook-photo-album-single/iframe/25734071",
     );
     expect(container.innerHTML).toContain("Ver todos los álbumes en Facebook");
+  });
+
+  it("/galeria muestra el mismo widget SociableKIT (#25734071) en la sección Fotos del club", () => {
+    const searchSpy = vi.spyOn(GaleriaRoute, "useSearch").mockReturnValue({});
+    const navSpy = vi.spyOn(GaleriaRoute, "useNavigate").mockReturnValue(vi.fn());
+    try {
+      const GaleriaPage = GaleriaRoute.options.component!;
+      const { container } = renderWithQuery(<GaleriaPage />);
+      expect(container.innerHTML).toContain("Fotos del club");
+      const iframe = container.querySelector(
+        'iframe[src="https://widgets.sociablekit.com/facebook-photo-album-single/iframe/25734071"]',
+      );
+      expect(iframe).not.toBeNull();
+    } finally {
+      searchSpy.mockRestore();
+      navSpy.mockRestore();
+    }
   });
 });
