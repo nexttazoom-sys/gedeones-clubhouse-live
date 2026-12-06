@@ -312,7 +312,7 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
     expect(onSelectAlbum).toHaveBeenCalledWith("900001");
   });
 
-  it("renderiza el widget activo de SociableKIT (#25734069) configurado en facebook.config.ts", () => {
+  it("renderiza el widget activo de SociableKIT (#25734071) configurado en facebook.config.ts", () => {
     const { container } = renderWithQuery(
       <FacebookAlbumsSection staticPhotos={[]} onSelectAlbum={vi.fn()} />,
     );
@@ -320,7 +320,7 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
     const iframe = container.querySelector("iframe");
     expect(iframe).not.toBeNull();
     expect(iframe?.getAttribute("src")).toBe(
-      "https://widgets.sociablekit.com/facebook-photo-albums/iframe/25734069",
+      "https://widgets.sociablekit.com/facebook-photo-album-single/iframe/25734071",
     );
     expect(container.innerHTML).toContain("Ver todos los álbumes en Facebook");
   });

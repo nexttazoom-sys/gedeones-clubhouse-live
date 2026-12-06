@@ -8,8 +8,9 @@ export const FACEBOOK_CONFIG = {
   graphVersion: "v27.0", // versión estable vigente de Meta Graph API
   // Proveedor: "meta" (oficial con FACEBOOK_PAGE_ACCESS_TOKEN) o "sociablekit" (sin tokens ni developers.facebook.com)
   provider: "sociablekit" as "meta" | "sociablekit",
-  // URL pública del iframe de SociableKIT para Academia Gedeones (#25734069)
-  sociablekitEmbedUrl: "https://widgets.sociablekit.com/facebook-photo-albums/iframe/25734069",
+  // URL pública del iframe de SociableKIT para Academia Gedeones (#25734071)
+  sociablekitEmbedUrl:
+    "https://widgets.sociablekit.com/facebook-photo-album-single/iframe/25734071",
 } as const;
 
 export function isValidSociableKitUrl(url: string): boolean {

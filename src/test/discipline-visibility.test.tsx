@@ -222,7 +222,7 @@ describe("Prueba funcional: Básquet Femenino, Gedeones Fit y regresión Fútbol
       expect(html).not.toContain("Preparador de arqueros");
       expect(html).toContain("Galería");
       expect(container.querySelector("iframe")?.getAttribute("src")).toBe(
-        "https://widgets.sociablekit.com/facebook-photo-albums/iframe/25734069",
+        "https://widgets.sociablekit.com/facebook-photo-album-single/iframe/25734071",
       );
       expect(container.querySelector('a[href="/galeria"]')).not.toBeNull();
 
