@@ -69,7 +69,7 @@ Nunca pongas el token en `.env` ni dentro del código fuente. Guárdalo solo en 
 2. En **Momentos de la semana** (Home) verás aparecer los últimos reels y carruseles de `@academiagedeones` en el mosaico (1 destacado grande + hasta 8 tarjetas) y el contador de seguidores en el chip del perfil.
 3. En `/galeria` verás la última publicación en grande arriba, seguida de la grilla **Más publicaciones** y, debajo, **Fotos del club**.
 4. Haz clic en un reel para confirmar que se reproduce dentro del sitio y en un carrusel para confirmar que se deslizan las diapositivas.
-5. **Cómo probar la actualización automática:** sube un nuevo reel o carrusel a `@academiagedeones`, espera hasta 30 minutos (`SOCIAL_CONFIG.refreshMinutes`) o recarga el sitio cuando venza la caché y verás la nueva publicación automáticamente como destacada.
+5. **Cómo probar la actualización automática:** sube un nuevo reel, carrusel o foto a `@academiagedeones`, espera hasta 5 minutos (`SOCIAL_CONFIG.refreshMinutes`) y verás la nueva publicación automáticamente como destacada sin recargar la página.
 
 ---
 

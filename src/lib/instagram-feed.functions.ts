@@ -347,11 +347,18 @@ export const getInstagramFeed = createServerFn({ method: "GET" })
 
     const storedToken = await loadActiveToken();
     if (!storedToken) {
-      if (SOCIAL_CONFIG.provider === "behold" && SOCIAL_CONFIG.beholdFeedUrl.trim()) {
+      // 1) Si el token está cargado en Supabase Edge Secrets, consultar la Edge Function oficial
+      const edgeResponse = await fetchFromSupabaseEdgeFunction(limit, includeTypes);
+      if (edgeResponse && edgeResponse.configured) {
+        return edgeResponse;
+      }
+
+      // 2) Respaldo temporal con Behold mientras no exista INSTAGRAM_ACCESS_TOKEN en Secrets
+      if (SOCIAL_CONFIG.beholdFeedUrl.trim()) {
         try {
           const { profile, allPosts } = await fetchBeholdFeedServer();
           const fetchedAt = new Date(now).toISOString();
-          lastTokenStatus = "ok";
+          lastTokenStatus = SOCIAL_CONFIG.provider === "meta" ? "unconfigured" : "ok";
           cachedFeed = {
             profile,
             allPosts,
@@ -360,28 +367,16 @@ export const getInstagramFeed = createServerFn({ method: "GET" })
             lastSuccessAtMs: now,
             expiresAt: now + getCacheTtlMs(),
           };
-          return sliceCachedFeed(cachedFeed, includeTypes, limit, false, "ok");
+          return sliceCachedFeed(cachedFeed, includeTypes, limit, false, lastTokenStatus);
         } catch (err) {
           const status = err instanceof MetaApiError ? err.status : "network";
-          console.error(`[instagram-feed] Error al consultar Behold status=${status}`);
+          console.error(`[instagram-feed] Error al consultar respaldo Behold status=${status}`);
           if (cachedFeed && isStaleCacheUsable(cachedFeed.lastSuccessAtMs, now, MAX_STALE_CACHE_MS)) {
-            return sliceCachedFeed(cachedFeed, includeTypes, limit, true, "ok");
+            return sliceCachedFeed(cachedFeed, includeTypes, limit, true, lastTokenStatus);
           }
-          return {
-            configured: true,
-            error: true,
-            profile: null,
-            posts: [],
-            fetchedAt: new Date(now).toISOString(),
-            stale: false,
-          };
         }
       }
 
-      const edgeResponse = await fetchFromSupabaseEdgeFunction(limit, includeTypes);
-      if (edgeResponse && edgeResponse.configured) {
-        return edgeResponse;
-      }
       lastTokenStatus = "unconfigured";
       return {
         configured: false,
@@ -489,7 +484,7 @@ export const getInstagramFreshMedia = createServerFn({ method: "GET" })
             lastSuccessAtMs: now,
             expiresAt: now + getCacheTtlMs(),
           };
-        } else if (SOCIAL_CONFIG.provider === "behold" && SOCIAL_CONFIG.beholdFeedUrl.trim()) {
+        } else if (SOCIAL_CONFIG.beholdFeedUrl.trim()) {
           const { profile, allPosts } = await fetchBeholdFeedServer();
           cachedFeed = {
             profile,
@@ -583,10 +578,9 @@ export const getInstagramFreshMedia = createServerFn({ method: "GET" })
 export const getInstagramFeedHealth = createServerFn({ method: "GET" }).handler(
   async (): Promise<InstagramHealthResponse> => {
     const storedToken = await loadActiveToken();
-    const provider = storedToken ? "meta" : SOCIAL_CONFIG.provider;
-    const configured = Boolean(
-      storedToken || (SOCIAL_CONFIG.provider === "behold" && SOCIAL_CONFIG.beholdFeedUrl.trim()),
-    );
+    const hasBeholdFallback = Boolean(SOCIAL_CONFIG.beholdFeedUrl.trim());
+    const provider = storedToken ? "meta" : hasBeholdFallback ? "behold" : SOCIAL_CONFIG.provider;
+    const configured = Boolean(storedToken || hasBeholdFallback);
 
     const tokenStatus: InstagramTokenStatus = storedToken
       ? lastTokenStatus === "invalid" || lastTokenStatus === "rate_limited"
@@ -595,9 +589,11 @@ export const getInstagramFeedHealth = createServerFn({ method: "GET" }).handler(
             hasToken: true,
             refreshedAt: storedToken.refreshedAt,
           })
-      : configured
-        ? "ok"
-        : "unconfigured";
+      : SOCIAL_CONFIG.provider === "meta"
+        ? "unconfigured"
+        : configured
+          ? "ok"
+          : "unconfigured";
 
     const newest = cachedFeed?.allPosts[0] ?? null;
     const stale = Boolean(cachedFeed && Date.now() >= cachedFeed.expiresAt);

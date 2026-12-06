@@ -184,3 +184,12 @@ El usuario aportó una captura directa de los primeros 10 cuadros del perfil rea
 - Soluciones:
   1. **Corto plazo (con Behold):** forzar sincronización / reconectar la cuenta de Instagram en el panel de Behold (`AzkOjxwgUaYjthhOYMy8`).
   2. **Definitiva (actualización real cada 5 minutos y hasta 25 publicaciones):** cargar `INSTAGRAM_ACCESS_TOKEN` en los secretos del backend en Lovable y cambiar `SOCIAL_CONFIG.provider` a `"meta"`.
+
+
+### 3.4 Cambio a proveedor oficial `"meta"` con respaldo sin corte
+
+- Se actualizó `SOCIAL_CONFIG.provider` a `"meta"` en `src/config/social.config.ts`.
+- En `src/lib/instagram-feed.functions.ts`, el orden de resolución quedó:
+  1. `INSTAGRAM_ACCESS_TOKEN` (en Secrets o tabla `instagram_token`) → consulta directa a Meta Graph API (`graph.instagram.com/v21.0/me/media`, hasta 25 publicaciones, refresco cada 5 min).
+  2. Edge Function `instagram-feed` si el secreto fue cargado en Supabase Edge Secrets.
+  3. Respaldo temporal con `beholdFeedUrl` mientras no se cargue el secreto en Lovable, reportando `tokenStatus: "unconfigured"` en `getInstagramFeedHealth` hasta que entre el token oficial de Meta.
