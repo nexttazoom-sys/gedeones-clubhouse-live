@@ -158,3 +158,29 @@ Las Edge Functions de Supabase (`instagram-feed`, `facebook-albums`, `youtube-fe
   - `getInstagramFeedHealth`: HTTP `200`, `provider: "behold"`, `tokenStatus: "ok"`, `postsCount: 6`, `newestPermalink: "https://www.instagram.com/reel/DgktZsJx8rI/"`, `newestHasMedia: false`.
   - `getYouTubeFeed` + `getYouTubeFeedHealth`: HTTP `200`, `source: "rss"`, `videosCount: 9`, más reciente `7wbw3bVNtJU` (`2026-11-29T16:15:32+00:00`).
   - `getFacebookAlbumsHealth`: HTTP `200`, `provider: "sociablekit"`, `configured: true`, `tokenStatus: "ok"`.
+
+
+---
+
+### 3.3 Contraste definitivo con captura real de `@academiagedeones` (2026-12-06 16:57 CLST)
+
+El usuario aportó una captura directa de los primeros 10 cuadros del perfil real `@academiagedeones`. Al contrastar esa captura contra una consulta en vivo a `https://feeds.behold.so/AzkOjxwgUaYjthhOYMy8` realizada en el mismo minuto (`HTTP 200`, `cache-control: public, max-age=10, s-maxage=10`, 6 ítems):
+
+| Posición real en IG | Publicación real en `@academiagedeones` | Tipo | ¿Está en Behold hoy? | ¿Qué pasaba en el sitio? |
+|---|---|---|---|---|
+| **#1 (más nueva)** | Carrusel: jugadora con camiseta azul/roja conduciendo balón en cancha | Carrusel | **NO** (Behold aún no la sincronizó) | No podía mostrarse porque Behold no la devuelve |
+| #2 | Reel: *"Feliz Cumpleaños Fernando, Máxi, Sebas"* (`DgktZsJx8rI`) | Reel | Sí (como #1 en Behold, `mediaUrl: null`) | Quedaba fija como "Última publicación" y no reproducía (ya corregido con embed oficial) |
+| #3 | Carrusel: jugador camiseta naranja (`DgiVQccmBjd`) | Carrusel | Sí (como #2) | Visible |
+| #4 | Foto: *"¡MATRICÚLATE HOY Y CRECE CON GEDEONES! 2027 !!"* (`DggaNK0xKHS`) | Foto simple | Sí (como #3) | Antes oculta por `includeTypes`; **ya visible** |
+| #5 | Reel: charla grupal dorsal 34 (`DgeCSxyxASz`) | Reel | Sí (como #4) | Visible |
+| #6 | Foto: *"¡ALEGRÍA = GEDEONES!"* (`DgeBG8DmA_4`) | Foto simple | Sí (como #5) | Antes oculta por `includeTypes`; **ya visible** |
+| #7 | Carrusel: entrenamiento vallas y aros (`DgaaNphmCHN`) | Carrusel | Sí (como #6) | Visible |
+| #8 | Reel: balón en movimiento | Reel | **NO** (tope de 6 del plan gratuito de Behold) | Fuera de rango de Behold |
+| #9 | Reel: camiseta roja en movimiento | Reel | **NO** (tope de 6 del plan gratuito de Behold) | Fuera de rango de Behold |
+| #10 | Reel: charla grupal con petos | Reel | **NO** (tope de 6 del plan gratuito de Behold) | Fuera de rango de Behold |
+
+**Conclusión definitiva sobre por qué no se actualizaba la "Última publicación":**
+- El cuello de botella está en **Behold** (`SOCIAL_CONFIG.provider = "behold"`): el feed JSON público de Behold todavía no refleja la publicación #1 (el carrusel de la jugadora con camiseta azul/roja) y además recorta el feed a 6 ítems (#2 a #7).
+- Soluciones:
+  1. **Corto plazo (con Behold):** forzar sincronización / reconectar la cuenta de Instagram en el panel de Behold (`AzkOjxwgUaYjthhOYMy8`).
+  2. **Definitiva (actualización real cada 5 minutos y hasta 25 publicaciones):** cargar `INSTAGRAM_ACCESS_TOKEN` en los secretos del backend en Lovable y cambiar `SOCIAL_CONFIG.provider` a `"meta"`.
