@@ -30,8 +30,10 @@ import { PHOTOS } from "@/config/site";
 import { SOCIAL_CONFIG } from "@/config/social.config";
 import { useInstagramFeed } from "@/hooks/use-instagram-feed";
 import { usePinnedItem } from "@/hooks/use-pinned-item";
+import { getInstagramFreshMedia } from "@/lib/instagram-feed.functions";
 import {
   INSTAGRAM_FILTER_OPTIONS,
+  buildInstagramEmbedUrl,
   buildPostAlt,
   buildPostAriaLabel,
   formatRelativePostDate,
@@ -39,7 +41,19 @@ import {
   tokenizeCaption,
   type InstagramPortalFilter,
 } from "@/lib/instagram-feed-parser";
-import type { InstagramPost, InstagramProfile } from "@/types/social";
+import type {
+  InstagramFreshMediaResponse,
+  InstagramPost,
+  InstagramProfile,
+} from "@/types/social";
+
+export type FreshMediaFetcher = (input: {
+  id: string;
+  force?: boolean;
+}) => Promise<InstagramFreshMediaResponse>;
+
+const defaultFreshMediaFetcher: FreshMediaFetcher = ({ id, force }) =>
+  getInstagramFreshMedia({ data: { id, force } });
 
 function CaptionText({ caption, className }: { caption: string; className?: string }) {
   const parts = useMemo(() => tokenizeCaption(caption), [caption]);
@@ -136,16 +150,18 @@ export function InstagramPostCard({
             </span>
           )}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-deep/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground backdrop-blur-xs">
-          {post.kind === "reel" ? (
-            <Clapperboard className="size-3.5 text-orange-light" aria-hidden />
-          ) : post.kind === "carousel" ? (
-            <>
-              <Layers className="size-3.5 text-orange-light" aria-hidden />
-              {slideCount > 1 && <span>1/{slideCount}</span>}
-            </>
-          ) : null}
-        </span>
+        {post.kind !== "image" && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-deep/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground backdrop-blur-xs">
+            {post.kind === "reel" ? (
+              <Clapperboard className="size-3.5 text-orange-light" aria-hidden />
+            ) : (
+              <>
+                <Layers className="size-3.5 text-orange-light" aria-hidden />
+                {slideCount > 1 && <span>1/{slideCount}</span>}
+              </>
+            )}
+          </span>
+        )}
       </span>
 
       {post.kind === "reel" && (
@@ -295,21 +311,74 @@ export function InstagramFeaturedCard({
   );
 }
 
-function ReelPlayer({ post }: { post: InstagramPost }) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [muted, setMuted] = useState(false);
-  const [failed, setFailed] = useState(!post.videoUrl);
+type ReelPlaybackStage = "loading" | "video" | "embed" | "fallback";
 
+const VIDEO_REFERRER_ATTR = { referrerPolicy: "no-referrer" } as Record<string, string>;
+
+function ReelPlayer({
+  post,
+  fetchFreshMedia = defaultFreshMediaFetcher,
+}: {
+  post: InstagramPost;
+  fetchFreshMedia?: FreshMediaFetcher | undefined;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const retriedRef = useRef(false);
+  const [muted, setMuted] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | undefined>(post.videoUrl);
+  const [thumbnail, setThumbnail] = useState<string>(post.thumbnail);
+  const [permalink, setPermalink] = useState<string>(post.permalink);
+  const [videoAttempt, setVideoAttempt] = useState(0);
+  const [stage, setStage] = useState<ReelPlaybackStage>(post.videoUrl ? "video" : "loading");
+
+  const embedUrl = useMemo(() => buildInstagramEmbedUrl(permalink), [permalink]);
+
+  // Intento 1: al abrir el reel, solicita enlace fresco al servidor (caché máx. 2 min)
   useEffect(() => {
-    setFailed(!post.videoUrl);
+    let cancelled = false;
+    retriedRef.current = false;
     setMuted(false);
+    setVideoUrl(post.videoUrl);
+    setThumbnail(post.thumbnail);
+    setPermalink(post.permalink);
+    setVideoAttempt(0);
+    setStage(post.videoUrl ? "video" : "loading");
+
+    void fetchFreshMedia({ id: post.id })
+      .then((fresh) => {
+        if (cancelled) return;
+        const resolvedPermalink = fresh.permalink || post.permalink;
+        const resolvedThumb = fresh.thumbnail || post.thumbnail;
+        if (fresh.permalink) setPermalink(resolvedPermalink);
+        if (fresh.thumbnail) setThumbnail(resolvedThumb);
+
+        if (fresh.found && fresh.videoUrl) {
+          setVideoUrl(fresh.videoUrl);
+          setStage("video");
+          return;
+        }
+
+        if (!post.videoUrl) {
+          setStage(buildInstagramEmbedUrl(resolvedPermalink) ? "embed" : "fallback");
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        if (!post.videoUrl) {
+          setStage(buildInstagramEmbedUrl(post.permalink) ? "embed" : "fallback");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
     // Solo reinicia cuando cambia de publicación, no si cambia la referencia tras un refresco.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.id]);
 
   useEffect(() => {
     const el = videoRef.current;
-    if (!el || failed) return;
+    if (!el || stage !== "video" || !videoUrl) return;
     el.muted = false;
     const playPromise = el.play();
     if (playPromise && typeof playPromise.catch === "function") {
@@ -321,24 +390,105 @@ function ReelPlayer({ post }: { post: InstagramPost }) {
         });
       });
     }
-  }, [post.id, failed]);
+  }, [post.id, stage, videoUrl, videoAttempt]);
 
-  if (failed || !post.videoUrl) {
+  // Intento 2 (reintento único forzado) -> Intento 3 (embed oficial) -> Intento 4 (último recurso)
+  const handleVideoError = () => {
+    if (!retriedRef.current) {
+      retriedRef.current = true;
+      void fetchFreshMedia({ id: post.id, force: true })
+        .then((fresh) => {
+          const resolvedPermalink = fresh.permalink || permalink;
+          if (fresh.permalink) setPermalink(resolvedPermalink);
+          if (fresh.thumbnail) setThumbnail(fresh.thumbnail);
+
+          if (fresh.found && fresh.videoUrl) {
+            setVideoUrl(fresh.videoUrl);
+            setVideoAttempt((n) => n + 1);
+            setStage("video");
+            return;
+          }
+          setStage(buildInstagramEmbedUrl(resolvedPermalink) ? "embed" : "fallback");
+        })
+        .catch(() => {
+          setStage(embedUrl ? "embed" : "fallback");
+        });
+      return;
+    }
+
+    setStage(embedUrl ? "embed" : "fallback");
+  };
+
+  if (stage === "loading") {
     return (
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-deep">
+      <div className="relative aspect-[4/5] max-h-[60svh] w-full overflow-hidden rounded-2xl bg-deep">
         <img
-          src={post.thumbnail}
+          src={thumbnail}
           alt={buildPostAlt(post)}
           referrerPolicy="no-referrer"
           className="size-full object-cover opacity-50"
         />
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span
+            aria-label="Cargando video"
+            className="size-10 animate-spin rounded-full border-2 border-foreground/25 border-t-orange"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === "embed" && embedUrl) {
+    return (
+      <div className="relative aspect-[4/5] max-h-[60svh] w-full overflow-hidden rounded-2xl bg-deep">
+        <iframe
+          key={`embed-${post.id}`}
+          src={embedUrl}
+          title={buildPostAlt(post)}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
+          allowFullScreen
+          onError={() => setStage("fallback")}
+          className="size-full border-0 bg-deep"
+        />
+      </div>
+    );
+  }
+
+  if (stage === "fallback" || !videoUrl) {
+    return (
+      <div className="relative aspect-[4/5] max-h-[60svh] w-full overflow-hidden rounded-2xl bg-deep">
+        <img
+          src={thumbnail}
+          alt={buildPostAlt(post)}
+          referrerPolicy="no-referrer"
+          className="size-full object-cover opacity-45"
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
           <p className="font-display text-2xl font-black uppercase text-foreground">
-            No se pudo cargar el video
+            No pudimos reproducir este video aquí.
           </p>
-          <p className="mt-2 max-w-xs text-xs text-mist">
-            El enlace temporal de Instagram caducó. Puedes verlo directamente en el perfil del club.
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              href={permalink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={btnPrimary}
+            >
+              <ExternalLink className="size-4" aria-hidden />
+              Ver en Instagram
+            </a>
+            <a
+              href={SOCIAL_CONFIG.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={btnOutline}
+            >
+              <Instagram className="size-4" aria-hidden />
+              Síguenos en Instagram
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -348,15 +498,16 @@ function ReelPlayer({ post }: { post: InstagramPost }) {
     <div className="relative aspect-[4/5] max-h-[60svh] w-full overflow-hidden rounded-2xl bg-deep">
       <video
         ref={videoRef}
-        key={post.id}
-        src={post.videoUrl}
-        poster={post.thumbnail}
+        key={`${post.id}-${videoAttempt}`}
+        src={videoUrl}
+        poster={thumbnail}
+        {...VIDEO_REFERRER_ATTR}
         controls
         playsInline
         autoPlay
         loop
         muted={muted}
-        onError={() => setFailed(true)}
+        onError={handleVideoError}
         className="size-full object-contain bg-deep"
       />
       <Button
@@ -377,17 +528,49 @@ function ReelPlayer({ post }: { post: InstagramPost }) {
   );
 }
 
-function CarouselPlayer({ post }: { post: InstagramPost }) {
-  const slides = post.slides?.length
-    ? post.slides
-    : [{ type: "image" as const, url: post.thumbnail }];
+function CarouselPlayer({
+  post,
+  fetchFreshMedia = defaultFreshMediaFetcher,
+}: {
+  post: InstagramPost;
+  fetchFreshMedia?: FreshMediaFetcher | undefined;
+}) {
+  const initialSlides = useMemo(
+    () =>
+      post.slides?.length ? post.slides : [{ type: "image" as const, url: post.thumbnail }],
+    [post.slides, post.thumbnail],
+  );
+  const [slides, setSlides] = useState(initialSlides);
   const [slideIndex, setSlideIndex] = useState(0);
   const [failedSlides, setFailedSlides] = useState<Record<number, boolean>>({});
+  const [slideAttempt, setSlideAttempt] = useState<Record<number, number>>({});
+  const retriedSlidesRef = useRef<Record<number, boolean>>({});
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    setSlides(initialSlides);
     setSlideIndex(0);
     setFailedSlides({});
+    setSlideAttempt({});
+    retriedSlidesRef.current = {};
+
+    void fetchFreshMedia({ id: post.id })
+      .then((fresh) => {
+        if (cancelled) return;
+        if (fresh.found && fresh.slides?.length) {
+          setSlides(fresh.slides);
+        }
+      })
+      .catch(() => {
+        // Conserva las diapositivas iniciales del feed si falla el refresco
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // Solo reinicia cuando cambia de publicación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post.id]);
 
   useEffect(() => {
@@ -404,6 +587,26 @@ function CarouselPlayer({ post }: { post: InstagramPost }) {
 
   const current = slides[slideIndex] ?? slides[0];
   const isFailed = Boolean(failedSlides[slideIndex]);
+
+  const handleSlideError = (idx: number) => {
+    if (!retriedSlidesRef.current[idx]) {
+      retriedSlidesRef.current[idx] = true;
+      void fetchFreshMedia({ id: post.id, force: true })
+        .then((fresh) => {
+          if (fresh.found && fresh.slides?.[idx]?.url) {
+            setSlides(fresh.slides);
+            setSlideAttempt((prev) => ({ ...prev, [idx]: (prev[idx] ?? 0) + 1 }));
+            return;
+          }
+          setFailedSlides((prev) => ({ ...prev, [idx]: true }));
+        })
+        .catch(() => {
+          setFailedSlides((prev) => ({ ...prev, [idx]: true }));
+        });
+      return;
+    }
+    setFailedSlides((prev) => ({ ...prev, [idx]: true }));
+  };
 
   const handleTouchStart = (e: TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -428,37 +631,47 @@ function CarouselPlayer({ post }: { post: InstagramPost }) {
       {current && !isFailed ? (
         current.type === "video" ? (
           <video
-            key={`${post.id}-${slideIndex}`}
+            key={`${post.id}-${slideIndex}-${slideAttempt[slideIndex] ?? 0}`}
             src={current.url}
             poster={current.thumbnail ?? post.thumbnail}
+            {...VIDEO_REFERRER_ATTR}
             controls
             playsInline
             autoPlay
             loop
-            onError={() => setFailedSlides((prev) => ({ ...prev, [slideIndex]: true }))}
+            onError={() => handleSlideError(slideIndex)}
             className="size-full object-contain bg-deep"
           />
         ) : (
           <img
-            key={`${post.id}-${slideIndex}`}
+            key={`${post.id}-${slideIndex}-${slideAttempt[slideIndex] ?? 0}`}
             src={current.url}
             alt={`${buildPostAlt(post)} (${slideIndex + 1} de ${slides.length})`}
             referrerPolicy="no-referrer"
-            onError={() => setFailedSlides((prev) => ({ ...prev, [slideIndex]: true }))}
+            onError={() => handleSlideError(slideIndex)}
             className="size-full object-contain bg-deep"
           />
         )
       ) : (
-        <div className="relative flex size-full flex-col items-center justify-center p-6 text-center">
+        <div className="relative flex size-full flex-col items-center justify-center gap-4 p-6 text-center">
           <img
-            src={post.thumbnail}
+            src={current?.thumbnail ?? post.thumbnail}
             alt={buildPostAlt(post)}
             referrerPolicy="no-referrer"
             className="absolute inset-0 size-full object-cover opacity-35"
           />
           <p className="relative font-display text-2xl font-black uppercase text-foreground">
-            No se pudo cargar el video
+            No pudimos reproducir este video aquí.
           </p>
+          <a
+            href={post.permalink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`relative ${btnPrimary}`}
+          >
+            <ExternalLink className="size-4" aria-hidden />
+            Ver en Instagram
+          </a>
         </div>
       )}
 
@@ -516,12 +729,14 @@ export function InstagramViewerDialog({
   open,
   onOpenChange,
   onSelectPost,
+  fetchFreshMedia,
 }: {
   post: InstagramPost | null;
   posts?: InstagramPost[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelectPost?: (post: InstagramPost) => void;
+  fetchFreshMedia?: FreshMediaFetcher | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -603,9 +818,9 @@ export function InstagramViewerDialog({
         {open && post && (
           <>
             {post.kind === "reel" ? (
-              <ReelPlayer post={post} />
+              <ReelPlayer post={post} fetchFreshMedia={fetchFreshMedia} />
             ) : post.kind === "carousel" ? (
-              <CarouselPlayer post={post} />
+              <CarouselPlayer post={post} fetchFreshMedia={fetchFreshMedia} />
             ) : (
               <div className="aspect-[4/5] max-h-[60svh] w-full overflow-hidden rounded-2xl bg-deep">
                 <img

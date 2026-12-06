@@ -4,6 +4,11 @@ const DEFAULT_PAGE_ID = "100057615362219";
 const DEFAULT_LIMIT = 4;
 const PHOTOS_PER_PAGE = 24;
 const DEFAULT_CACHE_TTL_SECONDS = 240;
+const MAX_STALE_CACHE_MS = 60 * 60 * 1000;
+
+function isStaleUsable(lastSuccessAtMs: number, nowMs: number): boolean {
+  return Number.isFinite(lastSuccessAtMs) && nowMs - lastSuccessAtMs < MAX_STALE_CACHE_MS;
+}
 
 function getCacheTtlMs(): number {
   const raw = Number(Deno.env.get("CACHE_TTL_SECONDS"));
@@ -83,6 +88,7 @@ type AlbumsCacheEntry = {
   allValidAlbums: AlbumItem[];
   validAlbumIds: Set<string>;
   fetchedAt: string;
+  lastSuccessAtMs: number;
   expiresAt: number;
 };
 
@@ -90,11 +96,14 @@ type PhotosCacheEntry = {
   photos: PhotoItem[];
   nextCursor: string | null;
   fetchedAt: string;
+  lastSuccessAtMs: number;
   expiresAt: number;
 };
 
 let albumsCache: AlbumsCacheEntry | null = null;
 const photosCache = new Map<string, PhotosCacheEntry>();
+let lastFetchAtIso: string | null = null;
+let lastTokenError = false;
 
 function getAllowedOrigins(): Set<string> {
   const extra = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
@@ -240,9 +249,11 @@ async function fetchAlbumsFromGraph(pageId: string, token: string): Promise<{
       allValidAlbums,
       validAlbumIds: new Set(allValidAlbums.map((a) => a.id)),
       fetchedAt: new Date(now).toISOString(),
+      lastSuccessAtMs: now,
       expiresAt: now + getCacheTtlMs(),
     };
     albumsCache = entry;
+    lastTokenError = false;
     return { ok: true, entry };
   } catch {
     console.error("[facebook-albums] Network error querying Graph API");
@@ -260,13 +271,26 @@ Deno.serve(async (req: Request) => {
 
   const pageId = (Deno.env.get("FACEBOOK_PAGE_ID") ?? DEFAULT_PAGE_ID).trim();
   const token = (Deno.env.get("FACEBOOK_PAGE_ACCESS_TOKEN") ?? "").trim();
+  const url = new URL(req.url);
+  const mode = (url.searchParams.get("mode") ?? "albums").trim().toLowerCase();
+
+  if (mode === "health") {
+    const configured = Boolean(token && NUMERIC_ID_REGEX.test(pageId));
+    return jsonResponse(req, {
+      configured,
+      provider: "meta",
+      tokenStatus: !configured ? "unconfigured" : lastTokenError ? "invalid" : "ok",
+      lastFetchAt: lastFetchAtIso,
+      lastSuccessAt: albumsCache ? new Date(albumsCache.lastSuccessAtMs).toISOString() : null,
+      stale: Boolean(albumsCache && Date.now() >= albumsCache.expiresAt),
+      albumsCount: albumsCache?.allValidAlbums.length ?? 0,
+      newestAlbumTime: albumsCache?.allValidAlbums[0]?.createdTime ?? null,
+    });
+  }
 
   if (!token || !NUMERIC_ID_REGEX.test(pageId)) {
     return jsonResponse(req, { configured: false, albums: [], fetchedAt: new Date().toISOString() }, 200);
   }
-
-  const url = new URL(req.url);
-  const mode = (url.searchParams.get("mode") ?? "albums").trim().toLowerCase();
 
   if (mode === "photos") {
     const albumId = (url.searchParams.get("albumId") ?? "").trim();
@@ -324,7 +348,7 @@ Deno.serve(async (req: Request) => {
         const code = body.error?.code;
         const tokenError = res.status === 401 || code === 190 || code === 102 || body.error?.type === "OAuthException";
         console.error(`[facebook-albums] Photos error status=${res.status} code=${code ?? "unknown"}`);
-        if (cachedPhotos) {
+        if (!tokenError && cachedPhotos && isStaleUsable(cachedPhotos.lastSuccessAtMs, Date.now())) {
           return jsonResponse(req, {
             configured: true,
             stale: true,
@@ -349,12 +373,13 @@ Deno.serve(async (req: Request) => {
         photos,
         nextCursor,
         fetchedAt,
+        lastSuccessAtMs: now,
         expiresAt: now + getCacheTtlMs(),
       });
 
       return jsonResponse(req, { configured: true, photos, nextCursor, fetchedAt });
     } catch {
-      if (cachedPhotos) {
+      if (cachedPhotos && isStaleUsable(cachedPhotos.lastSuccessAtMs, Date.now())) {
         return jsonResponse(req, {
           configured: true,
           stale: true,
@@ -368,8 +393,10 @@ Deno.serve(async (req: Request) => {
 
   // Modo albums (por defecto)
   const limit = clampLimit(url.searchParams.get("limit"));
-  const nowIso = new Date().toISOString();
-  if (albumsCache && albumsCache.expiresAt > Date.now()) {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  lastFetchAtIso = nowIso;
+  if (albumsCache && albumsCache.expiresAt > now) {
     return jsonResponse(req, {
       configured: true,
       albums: albumsCache.allValidAlbums.slice(0, limit),
@@ -386,7 +413,8 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  if (albumsCache) {
+  lastTokenError = fetched.tokenError;
+  if (!fetched.tokenError && albumsCache && isStaleUsable(albumsCache.lastSuccessAtMs, now)) {
     return jsonResponse(req, {
       configured: true,
       stale: true,

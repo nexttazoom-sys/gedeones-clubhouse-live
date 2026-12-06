@@ -8,7 +8,7 @@ export const SOCIAL_CONFIG = {
   tiktokUrl: CONTACT.tiktokUrl,
   youtubeUrl: CONTACT.youtubeUrl,
   whatsappUrl: CONTACT.whatsappUrl,
-  includeTypes: ["reel", "carousel"] as InstagramPostKind[], // agregar "image" para incluir también fotos simples
+  includeTypes: ["reel", "carousel", "image"] as InstagramPostKind[], // incluye reels, carruseles y fotos simples para no omitir publicaciones nuevas
   maxItems: 9, // Home: 1 destacado + 8
   galleryInitialCount: 9, // /galeria: publicaciones visibles bajo la destacada (mínimo 9)
   galleryStep: 6, // /galeria: cuántas más se cargan con "Ver más"

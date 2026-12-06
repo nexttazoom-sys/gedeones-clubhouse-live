@@ -12,8 +12,14 @@ import {
   type LiveFeedVideo,
 } from "@/lib/youtube-feed-parser";
 
+const MAX_STALE_CACHE_MS = 60 * 60 * 1000;
+
 function getCacheTtlMs(): number {
   return resolveServerCacheTtlMs(process.env["CACHE_TTL_SECONDS"]);
+}
+
+function isStaleUsable(lastSuccessAtMs: number, nowMs: number): boolean {
+  return Number.isFinite(lastSuccessAtMs) && nowMs - lastSuccessAtMs < MAX_STALE_CACHE_MS;
 }
 
 const feedInputSchema = z
@@ -23,7 +29,12 @@ const feedInputSchema = z
   .optional();
 
 let cachedChannelId: string = LIVE_CONFIG.channelId;
-let cachedResponse: { data: LiveFeedResponse; expiresAt: number } | null = null;
+let cachedResponse: {
+  data: LiveFeedResponse;
+  lastSuccessAtMs: number;
+  expiresAt: number;
+} | null = null;
+let lastFetchAtIso: string | null = null;
 
 async function resolveChannelId(): Promise<string> {
   if (cachedChannelId) return cachedChannelId;
@@ -134,6 +145,7 @@ export const getYouTubeFeed = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<LiveFeedResponse> => {
     const limit = data?.limit ?? LIVE_CONFIG.maxVideos;
     const now = Date.now();
+    lastFetchAtIso = new Date(now).toISOString();
 
     if (cachedResponse && now < cachedResponse.expiresAt) {
       return {
@@ -156,14 +168,18 @@ export const getYouTubeFeed = createServerFn({ method: "GET" })
         stale: false,
       };
 
-      cachedResponse = { data: payload, expiresAt: now + getCacheTtlMs() };
+      cachedResponse = {
+        data: payload,
+        lastSuccessAtMs: now,
+        expiresAt: now + getCacheTtlMs(),
+      };
 
       return {
         ...payload,
         videos: payload.videos.slice(0, limit),
       };
     } catch {
-      if (cachedResponse) {
+      if (cachedResponse && isStaleUsable(cachedResponse.lastSuccessAtMs, now)) {
         return {
           ...cachedResponse.data,
           videos: cachedResponse.data.videos.slice(0, limit),
@@ -179,3 +195,35 @@ export const getYouTubeFeed = createServerFn({ method: "GET" })
       };
     }
   });
+
+export type YouTubeFeedHealthResponse = {
+  configured: boolean;
+  source: "data_api" | "rss";
+  channelId: string;
+  lastFetchAt: string | null;
+  lastSuccessAt: string | null;
+  stale: boolean;
+  videosCount: number;
+  newestVideoId: string | null;
+  newestPublishedAt: string | null;
+};
+
+/** Metadatos públicos de salud del feed de YouTube (sin claves ni datos personales). */
+export const getYouTubeFeedHealth = createServerFn({ method: "GET" }).handler(
+  async (): Promise<YouTubeFeedHealthResponse> => {
+    const newest = cachedResponse?.data.videos[0] ?? null;
+    return {
+      configured: Boolean(cachedChannelId),
+      source: process.env["YOUTUBE_API_KEY"] ? "data_api" : "rss",
+      channelId: cachedChannelId,
+      lastFetchAt: lastFetchAtIso,
+      lastSuccessAt: cachedResponse
+        ? new Date(cachedResponse.lastSuccessAtMs).toISOString()
+        : null,
+      stale: Boolean(cachedResponse && Date.now() >= cachedResponse.expiresAt),
+      videosCount: cachedResponse?.data.videos.length ?? 0,
+      newestVideoId: newest?.id ?? null,
+      newestPublishedAt: newest?.publishedAt ?? null,
+    };
+  },
+);

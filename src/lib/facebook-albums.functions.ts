@@ -18,15 +18,21 @@ import {
 } from "./facebook-albums-parser";
 
 const GRAPH_BASE = "https://graph.facebook.com";
+const MAX_STALE_CACHE_MS = 60 * 60 * 1000;
 
 function getCacheTtlMs(): number {
   return resolveServerCacheTtlMs(process.env["CACHE_TTL_SECONDS"]);
+}
+
+function isStaleUsable(lastSuccessAtMs: number, nowMs: number): boolean {
+  return Number.isFinite(lastSuccessAtMs) && nowMs - lastSuccessAtMs < MAX_STALE_CACHE_MS;
 }
 
 type AlbumsCache = {
   allValidAlbums: FacebookAlbum[];
   validAlbumIds: Set<string>;
   fetchedAt: string;
+  lastSuccessAtMs: number;
   expiresAt: number;
 };
 
@@ -34,11 +40,14 @@ type PhotosCacheEntry = {
   photos: FacebookAlbumPhoto[];
   nextCursor: string | null;
   fetchedAt: string;
+  lastSuccessAtMs: number;
   expiresAt: number;
 };
 
 let albumsCache: AlbumsCache | null = null;
 const photosCache = new Map<string, PhotosCacheEntry>();
+let lastFetchAtIso: string | null = null;
+let lastTokenError = false;
 
 function getFacebookSecrets(): { pageId: string; token: string } | null {
   const token = (process.env["FACEBOOK_PAGE_ACCESS_TOKEN"] ?? "").trim();
@@ -109,9 +118,11 @@ async function fetchAlbumsDirectly(
       allValidAlbums,
       validAlbumIds: new Set(allValidAlbums.map((a) => a.id)),
       fetchedAt: new Date(now).toISOString(),
+      lastSuccessAtMs: now,
       expiresAt: now + getCacheTtlMs(),
     };
     albumsCache = entry;
+    lastTokenError = false;
     return { ok: true, entry };
   } catch {
     console.error("[facebook-albums] Error de red consultando Meta Graph API.");
@@ -129,11 +140,13 @@ export const getFacebookAlbums = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => albumsInputSchema.parse(input))
   .handler(async ({ data }): Promise<FacebookAlbumsResponse> => {
     const limit = clampAlbumsLimit(data?.limit, FACEBOOK_CONFIG.albumsCount);
-    const nowIso = new Date().toISOString();
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    lastFetchAtIso = nowIso;
     const secrets = getFacebookSecrets();
 
     if (secrets) {
-      if (albumsCache && albumsCache.expiresAt > Date.now()) {
+      if (albumsCache && albumsCache.expiresAt > now) {
         return {
           configured: true,
           albums: albumsCache.allValidAlbums.slice(0, limit),
@@ -148,7 +161,8 @@ export const getFacebookAlbums = createServerFn({ method: "GET" })
           fetchedAt: fetched.entry.fetchedAt,
         };
       }
-      if (albumsCache) {
+      lastTokenError = fetched.tokenError;
+      if (!fetched.tokenError && albumsCache && isStaleUsable(albumsCache.lastSuccessAtMs, now)) {
         return {
           configured: true,
           stale: true,
@@ -231,7 +245,7 @@ export const getFacebookAlbumPhotos = createServerFn({ method: "GET" })
           console.error(
             `[facebook-albums] Photos status=${res.status} code=${auth.code ?? "unknown"}`,
           );
-          if (cached) {
+          if (!auth.isAuthError && cached && isStaleUsable(cached.lastSuccessAtMs, Date.now())) {
             return {
               configured: true,
               stale: true,
@@ -253,11 +267,12 @@ export const getFacebookAlbumPhotos = createServerFn({ method: "GET" })
           photos,
           nextCursor,
           fetchedAt,
+          lastSuccessAtMs: now,
           expiresAt: now + getCacheTtlMs(),
         });
         return { configured: true, photos, nextCursor, fetchedAt };
       } catch {
-        if (cached) {
+        if (cached && isStaleUsable(cached.lastSuccessAtMs, Date.now())) {
           return {
             configured: true,
             stale: true,
@@ -276,3 +291,42 @@ export const getFacebookAlbumPhotos = createServerFn({ method: "GET" })
 
     return { configured: false, photos: [], nextCursor: null };
   });
+
+export type FacebookAlbumsHealthResponse = {
+  configured: boolean;
+  provider: string;
+  tokenStatus: "ok" | "invalid" | "unconfigured";
+  lastFetchAt: string | null;
+  lastSuccessAt: string | null;
+  stale: boolean;
+  albumsCount: number;
+  newestAlbumTime: string | null;
+};
+
+/** Metadatos públicos de salud del feed de Facebook (sin tokens ni datos personales). */
+export const getFacebookAlbumsHealth = createServerFn({ method: "GET" }).handler(
+  async (): Promise<FacebookAlbumsHealthResponse> => {
+    const secrets = getFacebookSecrets();
+    const configured = Boolean(
+      secrets || (FACEBOOK_CONFIG.provider === "sociablekit" && FACEBOOK_CONFIG.sociablekitEmbedUrl),
+    );
+    const tokenStatus = secrets
+      ? lastTokenError
+        ? "invalid"
+        : "ok"
+      : configured
+        ? "ok"
+        : "unconfigured";
+
+    return {
+      configured,
+      provider: secrets ? "meta" : FACEBOOK_CONFIG.provider,
+      tokenStatus,
+      lastFetchAt: lastFetchAtIso,
+      lastSuccessAt: albumsCache ? new Date(albumsCache.lastSuccessAtMs).toISOString() : null,
+      stale: Boolean(albumsCache && Date.now() >= albumsCache.expiresAt),
+      albumsCount: albumsCache?.allValidAlbums.length ?? 0,
+      newestAlbumTime: albumsCache?.allValidAlbums[0]?.createdTime ?? null,
+    };
+  },
+);

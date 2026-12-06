@@ -2,6 +2,11 @@ const CHANNEL_URL = "https://www.youtube.com/@academiagedeones";
 const DEFAULT_CHANNEL_ID = "UCcgT1OgA6BzaZC73Ols_Wig";
 const MAX_VIDEOS = 15;
 const DEFAULT_CACHE_TTL_SECONDS = 240;
+const MAX_STALE_CACHE_MS = 60 * 60 * 1000;
+
+function isStaleUsable(lastSuccessAtMs: number, nowMs: number): boolean {
+  return Number.isFinite(lastSuccessAtMs) && nowMs - lastSuccessAtMs < MAX_STALE_CACHE_MS;
+}
 
 function getCacheTtlMs(): number {
   const raw = Number(Deno.env.get("CACHE_TTL_SECONDS"));
@@ -193,7 +198,12 @@ function parseYouTubeRssXml(xml: string, limit: number): LiveFeedVideo[] {
 }
 
 let cachedChannelId = DEFAULT_CHANNEL_ID;
-let cachedResponse: { data: LiveFeedResponse; expiresAt: number } | null = null;
+let cachedResponse: {
+  data: LiveFeedResponse;
+  lastSuccessAtMs: number;
+  expiresAt: number;
+} | null = null;
+let lastFetchAtIso: string | null = null;
 
 async function resolveChannelId(): Promise<string> {
   if (cachedChannelId) return cachedChannelId;
@@ -298,12 +308,35 @@ Deno.serve(async (req: Request) => {
   }
 
   const url = new URL(req.url);
+  const mode = (url.searchParams.get("mode") ?? "feed").trim().toLowerCase();
+
+  if (mode === "health") {
+    const newest = cachedResponse?.data.videos[0] ?? null;
+    return new Response(
+      JSON.stringify({
+        configured: Boolean(cachedChannelId),
+        source: Deno.env.get("YOUTUBE_API_KEY") ? "data_api" : "rss",
+        channelId: cachedChannelId,
+        lastFetchAt: lastFetchAtIso,
+        lastSuccessAt: cachedResponse
+          ? new Date(cachedResponse.lastSuccessAtMs).toISOString()
+          : null,
+        stale: Boolean(cachedResponse && Date.now() >= cachedResponse.expiresAt),
+        videosCount: cachedResponse?.data.videos.length ?? 0,
+        newestVideoId: newest?.id ?? null,
+        newestPublishedAt: newest?.publishedAt ?? null,
+      }),
+      { status: 200, headers: CORS_HEADERS },
+    );
+  }
+
   const rawLimit = Number(url.searchParams.get("limit") ?? MAX_VIDEOS);
   const limit = Number.isInteger(rawLimit)
     ? Math.min(Math.max(rawLimit, 1), MAX_VIDEOS)
     : MAX_VIDEOS;
 
   const now = Date.now();
+  lastFetchAtIso = new Date(now).toISOString();
   if (cachedResponse && now < cachedResponse.expiresAt) {
     return new Response(
       JSON.stringify({
@@ -328,14 +361,18 @@ Deno.serve(async (req: Request) => {
       stale: false,
     };
 
-    cachedResponse = { data: payload, expiresAt: now + getCacheTtlMs() };
+    cachedResponse = {
+      data: payload,
+      lastSuccessAtMs: now,
+      expiresAt: now + getCacheTtlMs(),
+    };
 
     return new Response(
       JSON.stringify({ ...payload, videos: payload.videos.slice(0, limit) }),
       { status: 200, headers: CORS_HEADERS },
     );
   } catch {
-    if (cachedResponse) {
+    if (cachedResponse && isStaleUsable(cachedResponse.lastSuccessAtMs, now)) {
       return new Response(
         JSON.stringify({
           ...cachedResponse.data,
