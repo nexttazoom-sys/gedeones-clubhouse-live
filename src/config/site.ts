@@ -1,45 +1,32 @@
-import photo0 from "@/assets/deporte-01.jpg.asset.json";
-import photo1 from "@/assets/deporte-02.jpg.asset.json";
-import photo2 from "@/assets/deporte-03.jpg.asset.json";
-import photo3 from "@/assets/deporte-04.jpg.asset.json";
-import photo4 from "@/assets/deporte-05.jpg.asset.json";
-import photo5 from "@/assets/deporte-06.jpg.asset.json";
-import photo6 from "@/assets/deporte-07.jpg.asset.json";
-import photo7 from "@/assets/deporte-08.jpg.asset.json";
-import photo8 from "@/assets/deporte-09.jpg.asset.json";
-import photo9 from "@/assets/deporte-10.jpg.asset.json";
-import photo10 from "@/assets/deporte-11.jpg.asset.json";
-import photo11 from "@/assets/deporte-12.jpg.asset.json";
-import photo12 from "@/assets/deporte-13.jpg.asset.json";
-import photo13 from "@/assets/deporte-14.jpg.asset.json";
-import photo14 from "@/assets/deporte-15.jpg.asset.json";
-import photo15 from "@/assets/deporte-16.jpg.asset.json";
-import photo16 from "@/assets/deporte-17.jpg.asset.json";
-import photo17 from "@/assets/deporte-18.jpg.asset.json";
-import photo18 from "@/assets/deporte-19.jpg.asset.json";
-import photo19 from "@/assets/deporte-20.jpg.asset.json";
-const PHOTO_ASSETS: Record<string,string> = {
-"1574629810360-7efbbe195018":photo0.url,
-"1546519638-68e109498ffc":photo1.url,
-"1534438327276-14e5300c3a48":photo2.url,
-"1431324155629-1a6deb1dec8d":photo3.url,
-"1519861531473-9200262188bf":photo4.url,
-"1517836357463-d25dfeac3438":photo5.url,
-"1551958219-acbc608c6377":photo6.url,
-"1529900748604-07564a03e7a6":photo7.url,
-"1607962837359-5e7e89f86776":photo8.url,
-"1575361204480-aadea25e6e68":photo9.url,
-"1571019613454-1cb2f99b2d8b":photo10.url,
-"1579952363873-27f3bade9f55":photo11.url,
-"1608245449230-4ac19066d2d0":photo12.url,
-"1518611012118-696072aa579a":photo13.url,
-"1517649763962-0c623066013b":photo14.url,
-"1521412644187-c49fa049e84d":photo15.url,
-"1622279457486-62dcc4a431d6":photo16.url,
-"1552674605-db6ffd4facb5":photo17.url,
-"1541534741688-6078c6bfb5c5":photo18.url,
-"1583454110551-21f2fa2afe61":photo19.url,
+// Imágenes locales servidas desde `public/images/` (sin dependencias externas ni proxies).
+const PHOTO_ASSETS: Record<string, string> = {
+  "1574629810360-7efbbe195018": "/images/deporte-01.jpg",
+  "1546519638-68e109498ffc": "/images/deporte-02.jpg",
+  "1534438327276-14e5300c3a48": "/images/deporte-03.jpg",
+  "1431324155629-1a6deb1dec8d": "/images/deporte-04.jpg",
+  "1519861531473-9200262188bf": "/images/deporte-05.jpg",
+  "1517836357463-d25dfeac3438": "/images/deporte-06.jpg",
+  "1551958219-acbc608c6377": "/images/deporte-07.jpg",
+  "1529900748604-07564a03e7a6": "/images/deporte-08.jpg",
+  "1607962837359-5e7e89f86776": "/images/deporte-09.jpg",
+  "1575361204480-aadea25e6e68": "/images/deporte-10.jpg",
+  "1571019613454-1cb2f99b2d8b": "/images/deporte-11.jpg",
+  "1579952363873-27f3bade9f55": "/images/deporte-12.jpg",
+  "1608245449230-4ac19066d2d0": "/images/deporte-13.jpg",
+  "1518611012118-696072aa579a": "/images/deporte-14.jpg",
+  "1517649763962-0c623066013b": "/images/deporte-15.jpg",
+  "1521412644187-c49fa049e84d": "/images/deporte-16.jpg",
+  "1622279457486-62dcc4a431d6": "/images/deporte-17.jpg",
+  "1552674605-db6ffd4facb5": "/images/deporte-18.jpg",
+  "1541534741688-6078c6bfb5c5": "/images/deporte-19.jpg",
+  "1583454110551-21f2fa2afe61": "/images/deporte-20.jpg",
 };
+
+/** URL pública del sitio para etiquetas Open Graph / SEO (editable o vía VITE_SITE_URL). */
+export const SITE_URL = (
+  (typeof import.meta !== "undefined" && import.meta.env?.["VITE_SITE_URL"]) ||
+  "https://www.academiagedeones.cl"
+).replace(/\/+$/, "");
 
 // Archivo central de contenido editable: contactos, fotos, videos, productos y patrocinadores.
 // Reemplaza las fotos de Unsplash por fotos reales cambiando las URLs aquí.
@@ -58,14 +45,12 @@ export const CONTACT = {
 };
 
 /**
- * Configuración del envío de formularios a un hosting externo.
- * - Si `externalEndpointUrl` está vacío (""), usa el servidor integrado (Supabase + Resend / webhook).
- * - Si pones una URL (ej. "https://tudominio.cl/api/enviar-formulario.php" o Formspree/n8n/Make),
- *   los formularios enviarán directamente un POST JSON a tu otro hosting.
- * También puedes configurarlo por variable de entorno `VITE_FORM_ENDPOINT_URL`.
+ * Configuración del envío de formularios en el hosting PHP del club.
+ * Por defecto envía al mismo dominio (`/api/enviar-formulario.php`, sin CORS).
+ * También puedes sobrescribirlo por variable de entorno `VITE_FORM_ENDPOINT_URL`.
  */
 export const FORM_CONFIG = {
-  externalEndpointUrl: "",
+  externalEndpointUrl: "/api/enviar-formulario.php",
 } as const;
 
 export const waLink = (text: string) =>

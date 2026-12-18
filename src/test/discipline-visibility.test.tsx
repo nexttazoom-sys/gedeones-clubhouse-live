@@ -29,16 +29,11 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
-vi.mock("@tanstack/react-start", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tanstack/react-start")>();
+vi.mock("@/lib/form-transport", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/form-transport")>();
   return {
     ...actual,
-    useServerFn: (fn: unknown) => {
-      if (fn && typeof fn === "function" && String(fn).includes("facebook")) {
-        return vi.fn().mockResolvedValue({ configured: false, albums: [] });
-      }
-      return submitMock;
-    },
+    submitToExternalEndpoint: (_endpoint: string, data: unknown) => submitMock({ data }),
   };
 });
 

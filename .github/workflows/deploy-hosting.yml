@@ -1,0 +1,52 @@
+name: Publicar en Hosting Propio (FTP/FTPS)
+
+on:
+  push:
+    branches:
+      - hosting-independiente
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar sitio para public_html (dist/)
+        run: npm run build
+        env:
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://www.academiagedeones.cl' }}
+
+      - name: Verificar si hay credenciales FTP configuradas
+        id: check_ftp
+        run: |
+          if [ -n "${{ secrets.FTP_SERVER }}" ] && [ -n "${{ secrets.FTP_USERNAME }}" ] && [ -n "${{ secrets.FTP_PASSWORD }}" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Faltan secretos FTP_SERVER / FTP_USERNAME / FTP_PASSWORD en GitHub Settings -> Secrets. Se omitió la subida automática."
+          fi
+
+      - name: Subir dist/ al hosting (public_html)
+        if: steps.check_ftp.outputs.ready == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/
+          server-dir: ${{ secrets.FTP_REMOTE_DIR || './public_html/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/api/enviar-formulario.php

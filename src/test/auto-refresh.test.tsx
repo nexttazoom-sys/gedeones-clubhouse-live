@@ -14,23 +14,9 @@ import { LIVE_CONFIG } from "@/config/live.config";
 import { SOCIAL_CONFIG } from "@/config/social.config";
 import { useInstagramFeed } from "@/hooks/use-instagram-feed";
 import { usePinnedItem } from "@/hooks/use-pinned-item";
-import type { InstagramFeedResponse } from "@/types/social";
-
-const { mockGetInstagramFeed } = vi.hoisted(() => ({
-  mockGetInstagramFeed: vi.fn<() => Promise<InstagramFeedResponse>>(),
-}));
-
-vi.mock("@/lib/instagram-feed.functions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/instagram-feed.functions")>();
-  return {
-    ...actual,
-    getInstagramFeed: mockGetInstagramFeed,
-  };
-});
 
 afterEach(() => {
   cleanup();
-  mockGetInstagramFeed.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -53,64 +39,60 @@ describe("Actualización automática unificada cada 5 minutos", () => {
 
   it("comparte una sola petición entre múltiples consumidores, agrega nuevos ítems sin skeletons y conserva datos ante error", async () => {
     let callCount = 0;
-    mockGetInstagramFeed.mockImplementation(async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
       callCount += 1;
       if (callCount === 1) {
-        return {
-          configured: true,
-          profile: { username: "academiagedeones" },
-          fetchedAt: "2026-12-05T12:05:00Z",
-          stale: false,
-          posts: [
-            {
-              id: "ig-1",
-              kind: "reel",
-              caption: "Publicación inicial",
-              videoUrl: "https://cdn.example/1.mp4",
-              thumbnail: "https://cdn.example/1.jpg",
-              permalink: "https://www.instagram.com/reel/ig1/",
-              timestamp: "2026-12-05T12:00:00Z",
-            },
-          ],
-        };
+        return new Response(
+          JSON.stringify({
+            username: "academiagedeones",
+            posts: [
+              {
+                id: "ig-1",
+                caption: "Publicación inicial",
+                mediaType: "VIDEO",
+                isReel: true,
+                mediaUrl: "https://cdn.example/1.mp4",
+                thumbnailUrl: "https://cdn.example/1.jpg",
+                permalink: "https://www.instagram.com/reel/ig1/",
+                timestamp: "2026-12-05T12:00:00Z",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
       }
       if (callCount === 2) {
-        return {
-          configured: true,
-          profile: { username: "academiagedeones" },
-          fetchedAt: "2026-12-06T12:05:00Z",
-          stale: false,
-          posts: [
-            {
-              id: "ig-2-new",
-              kind: "reel",
-              caption: "Publicación nueva recién subida",
-              videoUrl: "https://cdn.example/2.mp4",
-              thumbnail: "https://cdn.example/2.jpg",
-              permalink: "https://www.instagram.com/reel/ig2/",
-              timestamp: "2026-12-06T12:00:00Z",
-            },
-            {
-              id: "ig-1",
-              kind: "reel",
-              caption: "Publicación inicial",
-              videoUrl: "https://cdn.example/1.mp4",
-              thumbnail: "https://cdn.example/1.jpg",
-              permalink: "https://www.instagram.com/reel/ig1/",
-              timestamp: "2026-12-05T12:00:00Z",
-            },
-          ],
-        };
+        return new Response(
+          JSON.stringify({
+            username: "academiagedeones",
+            posts: [
+              {
+                id: "ig-2-new",
+                caption: "Publicación nueva recién subida",
+                mediaType: "VIDEO",
+                isReel: true,
+                mediaUrl: "https://cdn.example/2.mp4",
+                thumbnailUrl: "https://cdn.example/2.jpg",
+                permalink: "https://www.instagram.com/reel/ig2/",
+                timestamp: "2026-12-06T12:00:00Z",
+              },
+              {
+                id: "ig-1",
+                caption: "Publicación inicial",
+                mediaType: "VIDEO",
+                isReel: true,
+                mediaUrl: "https://cdn.example/1.mp4",
+                thumbnailUrl: "https://cdn.example/1.jpg",
+                permalink: "https://www.instagram.com/reel/ig1/",
+                timestamp: "2026-12-05T12:00:00Z",
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
       }
       // 3er ciclo: fallo simulado en segundo plano
-      return {
-        configured: true,
-        error: true,
-        profile: null,
-        posts: [],
-        fetchedAt: "2026-12-06T12:10:00Z",
-        stale: false,
-      };
+      return new Response("Server Error", { status: 500 });
     });
 
     const queryClient = new QueryClient({
@@ -137,7 +119,7 @@ describe("Actualización automática unificada cada 5 minutos", () => {
 
     await waitFor(() => expect(getByTestId("home-first").textContent).toBe("ig-1"));
     // Ambos consumidores compartieron UNA sola petición
-    expect(mockGetInstagramFeed).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(getByTestId("loading").textContent).toBe("false");
 
     // Refresco en segundo plano con nuevo ítem al inicio

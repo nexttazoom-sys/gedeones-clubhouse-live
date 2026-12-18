@@ -1,9 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
-import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { submitClubForm } from "@/lib/submissions.functions";
 import { getExternalFormEndpoint, submitToExternalEndpoint } from "@/lib/form-transport";
 import type { ClubSubmission } from "@/lib/submission-email";
 import { enrollSchema, sponsorSchema, DISCIPLINAS } from "@/lib/submission-schema";
@@ -46,13 +44,10 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
   const [done, setDone] = useState<z.infer<typeof enrollSchema> | null>(null);
   const [disc, setDisc] = useState<string>(defaultDisciplina ?? "");
 
-  const save = useServerFn(submitClubForm);
-  const externalEndpoint = getExternalFormEndpoint();
+  const endpoint = getExternalFormEndpoint() || "/api/enviar-formulario.php";
   const mutation = useMutation({
     mutationFn: (input: { data: ClubSubmission }) =>
-      externalEndpoint
-        ? submitToExternalEndpoint(externalEndpoint, input.data)
-        : save(input),
+      submitToExternalEndpoint(endpoint, input.data),
   });
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -102,13 +97,10 @@ export function EnrollForm({ defaultDisciplina }: { defaultDisciplina?: (typeof 
 export function SponsorForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [done, setDone] = useState<z.infer<typeof sponsorSchema> | null>(null);
-  const save = useServerFn(submitClubForm);
-  const externalEndpoint = getExternalFormEndpoint();
+  const endpoint = getExternalFormEndpoint() || "/api/enviar-formulario.php";
   const mutation = useMutation({
     mutationFn: (input: { data: ClubSubmission }) =>
-      externalEndpoint
-        ? submitToExternalEndpoint(externalEndpoint, input.data)
-        : save(input),
+      submitToExternalEndpoint(endpoint, input.data),
   });
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

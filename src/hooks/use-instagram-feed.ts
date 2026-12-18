@@ -2,54 +2,108 @@ import { useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AUTO_REFRESH_MS, AUTO_REFRESH_STALE_MS } from "@/config/autoRefresh.config";
 import { SOCIAL_CONFIG } from "@/config/social.config";
-import { getInstagramFeed } from "@/lib/instagram-feed.functions";
-import { clampInstagramLimit, normalizeBeholdFeed } from "@/lib/instagram-feed-parser";
-import type { InstagramFeedResponse, InstagramPost } from "@/types/social";
+import {
+  FRESH_MEDIA_CACHE_MS,
+  clampInstagramLimit,
+  extractInstagramShortcode,
+  isValidNumericMediaId,
+  normalizeBeholdFeed,
+} from "@/lib/instagram-feed-parser";
+import type {
+  InstagramFeedResponse,
+  InstagramFreshMediaResponse,
+  InstagramPost,
+} from "@/types/social";
 
-async function fetchConfiguredInstagramFeed(): Promise<InstagramFeedResponse> {
+const freshMediaMemoryCache = new Map<
+  string,
+  { data: InstagramFreshMediaResponse; expiresAt: number }
+>();
+
+export async function fetchConfiguredInstagramFeed(): Promise<InstagramFeedResponse> {
   const nowIso = new Date().toISOString();
-
-  if (SOCIAL_CONFIG.provider === "behold") {
-    const feedUrl = SOCIAL_CONFIG.beholdFeedUrl.trim();
-    if (!feedUrl) {
-      return {
-        configured: false,
-        profile: null,
-        posts: [],
-        fetchedAt: nowIso,
-        stale: false,
-      };
-    }
-
-    const res = await fetch(feedUrl, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Behold HTTP ${res.status}`);
-    const json: unknown = await res.json();
-    const { profile, posts } = normalizeBeholdFeed(
-      json,
-      SOCIAL_CONFIG.includeTypes,
-      SOCIAL_CONFIG.galleryMaxItems,
-    );
+  const feedUrl = SOCIAL_CONFIG.beholdFeedUrl.trim();
+  if (!feedUrl) {
     return {
-      configured: true,
-      profile,
-      posts,
+      configured: false,
+      profile: null,
+      posts: [],
       fetchedAt: nowIso,
       stale: false,
     };
   }
 
-  const response = await getInstagramFeed({
-    data: {
-      limit: SOCIAL_CONFIG.galleryMaxItems,
-      includeTypes: SOCIAL_CONFIG.includeTypes,
-    },
-  });
+  const res = await fetch(feedUrl, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Behold HTTP ${res.status}`);
+  const json: unknown = await res.json();
+  const { profile, posts } = normalizeBeholdFeed(
+    json,
+    SOCIAL_CONFIG.includeTypes,
+    SOCIAL_CONFIG.galleryMaxItems,
+  );
+  return {
+    configured: true,
+    profile,
+    posts,
+    fetchedAt: nowIso,
+    stale: false,
+  };
+}
 
-  if (response.error && response.posts.length === 0) {
-    throw new Error("Instagram feed error");
+/**
+ * Consulta enlaces frescos de una publicación al abrir el visor (caché máx. 2 min),
+ * 100% compatible con hosting estático/PHP sin servidor Node.js.
+ */
+export async function fetchFreshInstagramMedia({
+  id,
+  force = false,
+}: {
+  id: string;
+  force?: boolean | undefined;
+}): Promise<InstagramFreshMediaResponse> {
+  const cleanId = id.trim();
+  const now = Date.now();
+  const fetchedAt = new Date(now).toISOString();
+
+  if (!isValidNumericMediaId(cleanId)) {
+    return { found: false, id: cleanId, fetchedAt };
   }
 
-  return response;
+  if (!force) {
+    const cached = freshMediaMemoryCache.get(cleanId);
+    if (cached && cached.expiresAt > now) return cached.data;
+  }
+
+  const feedUrl = SOCIAL_CONFIG.beholdFeedUrl.trim();
+  if (!feedUrl) return { found: false, id: cleanId, fetchedAt };
+
+  try {
+    const res = await fetch(feedUrl, { cache: "no-store" });
+    if (!res.ok) return { found: true, id: cleanId, fetchedAt, error: true };
+    const json: unknown = await res.json();
+    const { posts } = normalizeBeholdFeed(
+      json,
+      ["reel", "carousel", "image"],
+      SOCIAL_CONFIG.galleryMaxItems,
+    );
+    const post = posts.find((p) => p.id === cleanId);
+    if (!post) return { found: false, id: cleanId, fetchedAt };
+
+    const response: InstagramFreshMediaResponse = {
+      found: true,
+      id: post.id,
+      shortcode: post.shortcode ?? extractInstagramShortcode(post.permalink)?.shortcode,
+      permalink: post.permalink,
+      thumbnail: post.thumbnail,
+      videoUrl: post.videoUrl,
+      slides: post.slides,
+      fetchedAt,
+    };
+    freshMediaMemoryCache.set(cleanId, { data: response, expiresAt: now + FRESH_MEDIA_CACHE_MS });
+    return response;
+  } catch {
+    return { found: true, id: cleanId, fetchedAt, error: true };
+  }
 }
 
 /**

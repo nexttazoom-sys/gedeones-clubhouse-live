@@ -3,10 +3,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AUTO_REFRESH_MS, AUTO_REFRESH_STALE_MS } from "@/config/autoRefresh.config";
 import { LIVE_CONFIG } from "@/config/live.config";
 import { FALLBACK_LIVE_VIDEOS } from "@/data/live-videos";
-import { getYouTubeFeed } from "@/lib/youtube-feed.functions";
 import {
   isRecentVideo,
   selectFeaturedByViews,
+  type LiveFeedResponse,
   type LiveFeedVideo,
 } from "@/lib/youtube-feed-parser";
 
@@ -24,11 +24,24 @@ function mergeKnownMetadata(videos: LiveFeedVideo[]): LiveFeedVideo[] {
   });
 }
 
+async function fetchYouTubeFeedFromHosting(limit: number): Promise<LiveFeedResponse> {
+  const res = await fetch(`/api/youtube-feed.php?limit=${encodeURIComponent(String(limit))}`, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`YouTube PHP feed HTTP ${res.status}`);
+  const data = (await res.json()) as LiveFeedResponse;
+  if (!data || !Array.isArray(data.videos)) {
+    throw new Error("Respuesta inválida de youtube-feed.php");
+  }
+  return data;
+}
+
 export function useLiveVideos() {
   const query = useQuery({
     queryKey: ["gedeones-live-videos", LIVE_CONFIG.maxVideos],
     queryFn: async () => {
-      const res = await getYouTubeFeed({ data: { limit: LIVE_CONFIG.maxVideos } });
+      const res = await fetchYouTubeFeedFromHosting(LIVE_CONFIG.maxVideos);
       if (res.stale && res.videos.length === 0) {
         throw new Error("YouTube feed error");
       }

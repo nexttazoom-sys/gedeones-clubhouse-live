@@ -36,22 +36,20 @@ vi.mock("@tanstack/react-router", async () => {
   };
 });
 
-vi.mock("@tanstack/react-start", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tanstack/react-start")>();
-  return {
-    ...actual,
-    useServerFn: (fn: unknown) => {
-      if (fn === getFacebookAlbums) return getAlbumsMock;
-      if (fn === getFacebookAlbumPhotos) return getPhotosMock;
-      return vi.fn();
+vi.mock("@/hooks/use-facebook-albums", () => ({
+  useFacebookAlbums: () =>
+    getAlbumsMock() ?? { albums: [], isLoading: false, isFallback: true, fetchedAt: null },
+  useFacebookAlbumPhotos: () =>
+    getPhotosMock() ?? {
+      photos: [],
+      isLoading: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: vi.fn(),
+      isError: false,
     },
-  };
-});
+}));
 
-import {
-  getFacebookAlbumPhotos,
-  getFacebookAlbums,
-} from "@/lib/facebook-albums.functions";
 import { FacebookAlbumsSection } from "@/components/site/FacebookAlbumsSection";
 import { Route as GaleriaRoute } from "@/routes/galeria";
 
@@ -243,7 +241,12 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
   });
 
   it("muestra el respaldo de 4 fotos estáticas y botón a Facebook cuando el token no está cargado", async () => {
-    getAlbumsMock.mockResolvedValue({ configured: false, albums: [] });
+    getAlbumsMock.mockReturnValue({
+      albums: [],
+      isLoading: false,
+      isFallback: true,
+      fetchedAt: null,
+    });
 
     const staticPhotos = [
       { img: "/f1.jpg", label: "Fútbol Sub 12" },
@@ -270,8 +273,10 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
   });
 
   it("muestra las tarjetas de álbumes de Facebook y abre el visor al hacer clic", async () => {
-    getAlbumsMock.mockResolvedValue({
-      configured: true,
+    getAlbumsMock.mockReturnValue({
+      isLoading: false,
+      isFallback: false,
+      fetchedAt: new Date().toISOString(),
       albums: [
         {
           id: "900001",
@@ -283,8 +288,7 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
         },
       ],
     });
-    getPhotosMock.mockResolvedValue({
-      configured: true,
+    getPhotosMock.mockReturnValue({
       photos: [
         {
           id: "p1",
@@ -292,7 +296,11 @@ describe("Tarea B: Parser y seguridad de Facebook Graph API", () => {
           full: "https://cdn.fb.example/p1-full.jpg",
         },
       ],
-      nextCursor: null,
+      isLoading: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: vi.fn(),
+      isError: false,
     });
 
     const onSelectAlbum = vi.fn();

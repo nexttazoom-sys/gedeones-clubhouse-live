@@ -28,9 +28,8 @@ import { TikTokIcon, WhatsAppIcon } from "@/components/site/icons";
 import { btnOutline, btnPrimary, container, eyebrow } from "@/components/site/ui";
 import { PHOTOS } from "@/config/site";
 import { SOCIAL_CONFIG } from "@/config/social.config";
-import { useInstagramFeed } from "@/hooks/use-instagram-feed";
+import { fetchFreshInstagramMedia, useInstagramFeed } from "@/hooks/use-instagram-feed";
 import { usePinnedItem } from "@/hooks/use-pinned-item";
-import { getInstagramFreshMedia } from "@/lib/instagram-feed.functions";
 import {
   INSTAGRAM_FILTER_OPTIONS,
   buildInstagramEmbedUrl,
@@ -53,7 +52,7 @@ export type FreshMediaFetcher = (input: {
 }) => Promise<InstagramFreshMediaResponse>;
 
 const defaultFreshMediaFetcher: FreshMediaFetcher = ({ id, force }) =>
-  getInstagramFreshMedia({ data: { id, force } });
+  fetchFreshInstagramMedia({ id, force });
 
 function CaptionText({ caption, className }: { caption: string; className?: string }) {
   const parts = useMemo(() => tokenizeCaption(caption), [caption]);

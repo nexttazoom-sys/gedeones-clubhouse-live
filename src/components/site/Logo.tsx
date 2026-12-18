@@ -1,11 +1,15 @@
-import logo from "@/assets/gedeones-logo.png.asset.json";
+export const LOGO_URL = "/images/gedeones-logo.png";
 
-export const LOGO_URL = logo.url;
-
-export function Logo({ className = "h-12 w-auto", priority = false }: { className?: string; priority?: boolean }) {
+export function Logo({
+  className = "h-12 w-auto",
+  priority = false,
+}: {
+  className?: string;
+  priority?: boolean;
+}) {
   return (
     <img
-      src={logo.url}
+      src={LOGO_URL}
       alt="Academia Gedeones"
       width={555}
       height={487}

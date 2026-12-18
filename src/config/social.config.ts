@@ -15,8 +15,7 @@ export const SOCIAL_CONFIG = {
   galleryMaxItems: 25, // tope que entrega la API en una sola petición
   refreshMinutes: AUTO_REFRESH_MINUTES,
   newBadgeDays: 7,
-  // Proveedor del feed: "meta" (oficial directo a Meta Graph API, hasta 25 publicaciones cada 5 min;
-  // si aún no existe INSTAGRAM_ACCESS_TOKEN en Secrets, usa beholdFeedUrl como respaldo temporal).
-  provider: "meta" as "meta" | "behold",
-  beholdFeedUrl: "https://feeds.behold.so/AzkOjxwgUaYjthhOYMy8", // respaldo temporal mientras se carga INSTAGRAM_ACCESS_TOKEN en Secrets
+  // Proveedor del feed para hosting tradicional (sin servidor Node.js).
+  provider: "behold" as "meta" | "behold",
+  beholdFeedUrl: "https://feeds.behold.so/AzkOjxwgUaYjthhOYMy8", // URL pública del feed JSON de Behold para @academiagedeones
 };
